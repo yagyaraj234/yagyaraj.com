@@ -1,8 +1,8 @@
 export const metadata = {
-  title: "What is hydration and Why does your app keep breaking",
+  title: "What Is Hydration in React? A Server-Rendered Example",
   author: "Yagyaraj Lodhi",
   date: "2026-06-23",
-  lastUpdated: "2026-06-23",
+  lastUpdated: "2026-12-03",
   tags: [
     "hydration",
     "ssr",
@@ -14,29 +14,27 @@ export const metadata = {
   ],
   ogImage: "https://yagyaraj.com/post/what-is-hydration/og.png",
   summary:
-    "What hydration actually is, why hydration errors happen, and the 5 patterns modern frameworks use to handle it  selective, progressive, streaming, lazy, and partial.",
+    "Follow a button from server-rendered HTML to its first React click, then see why hydration mismatches happen and how frameworks handle hydration.",
 }
 
 ![Hydration](/post/what-is-hydration/og.png)
 
-If you are building frontend apps and shipping to production, you've almost certainly hit this error:
+## What is hydration in React?
 
-> **"Hydration failed because the initial UI does not match what was rendered on the server."**
+Hydration lets React take over HTML that the server already rendered. Consider a counter that starts at zero:
 
-Most developers just add `suppressHydrationError` on the body tag and move on. But understanding why it happens and how React's hydration model actually works will save you a lot of pain.
+```jsx
+import { useState } from "react"
 
-## What is Hydration?
+export function Counter() {
+  const [count, setCount] = useState(0)
+  return <button onClick={() => setCount(count + 1)}>{count}</button>
+}
+```
 
-When you hit a URL, the server sends two things to your browser: **HTML** (the structure of the page) and **JavaScript** (the behavior).
+The server sends `<button>0</button>`. The browser can paint that button before the JavaScript arrives. At that point, clicking it cannot increment the counter because the HTML contains no click handler.
 
-<br />
-
-The browser renders the HTML first so the user sees the page fast, then it downloads the JS bundle and attaches all event listeners, state, and interactivity to the visible DOM.
-
-<br />
-
-**Hydration** is the process of making your app interactive by attaching
-events and adding interactivity to the already-rendered HTML from the server.
+When the app hydrates, React renders the same initial count on the client and reuses the existing button. Now a click runs the handler, updates the state, and changes the visible number to `1`.
 
 ![how webpage rendered in browser](/post/what-is-hydration/process.gif)
 
