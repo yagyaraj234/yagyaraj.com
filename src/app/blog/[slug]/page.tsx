@@ -42,6 +42,7 @@ export async function generateMetadata({
   return {
     title: `${title} | Yagyaraj`,
     description: summary || `${title} - Blog post by ${author}`,
+    alternates: { canonical: `/blog/${slug}` },
     authors: [{ name: author }],
     keywords: tags,
     openGraph: {

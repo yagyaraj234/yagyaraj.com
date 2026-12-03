@@ -9,6 +9,7 @@ export const metadata = {
   title: "Blog | Yagyaraj",
   description:
     "Thoughts on software engineering, web development, and building products.",
+  alternates: { canonical: "/blog" },
   openGraph: {
     title: "Blog | Yagyaraj",
     description:
