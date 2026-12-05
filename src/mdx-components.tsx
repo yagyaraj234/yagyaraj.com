@@ -1,3 +1,4 @@
+import { Children, isValidElement, type ComponentProps } from "react"
 import Link from "next/link"
 import type { MDXComponents } from "mdx/types"
 import { Annotation } from "@/app/components/mdx/annotation"
@@ -20,6 +21,19 @@ import { FAQ } from "@/app/components/mdx/faq"
 import { MdxImage } from "@/app/components/mdx/image"
 import { cn } from "@/lib/utils"
 
+function MarkdownImage(props: ComponentProps<"img">) {
+  return (
+    <figure className="my-4 flex flex-col items-center justify-center">
+      <MdxImage {...props} className="select-none" />
+      {props.alt ? (
+        <figcaption className="text-xs font-normal text-gray-500 dark:text-gray-300">
+          {props.alt}
+        </figcaption>
+      ) : null}
+    </figure>
+  )
+}
+
 export function useMDXComponents(components: MDXComponents): MDXComponents {
   return {
     ...components,
@@ -33,16 +47,23 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     h3: (props) => (
       <Heading level="h3" className="my-2 text-xl font-medium" {...props} />
     ),
-    p: (props) => (
-      <p
-        className="font-sans text-base leading-relaxed text-muted"
-        {...props}
-      />
-    ),
+    p: (props) => {
+      // <figure> is invalid inside <p>; MDX wraps standalone images in a <p>.
+      const hasImage = Children.toArray(props.children).some(
+        (child) => isValidElement(child) && child.type === MarkdownImage
+      )
+      const Tag = hasImage ? "div" : "p"
+      return (
+        <Tag
+          className="text-muted font-sans text-base leading-relaxed"
+          {...props}
+        />
+      )
+    },
     strong: (props) => <strong className="font-medium" {...props} />,
     blockquote: (props) => (
       <blockquote
-        className="my-4 border-l-2 border-zinc-300 pl-4 text-muted italic dark:border-zinc-700"
+        className="text-muted my-4 border-l-2 border-zinc-300 pl-4 italic dark:border-zinc-700"
         {...props}
       />
     ),
@@ -50,21 +71,12 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     pre: CodeBlock,
     ul: (props) => (
       <ul
-        className="my-4 ml-6 list-outside list-disc space-y-2 font-sans text-base text-muted"
+        className="text-muted my-4 ml-6 list-outside list-disc space-y-2 font-sans text-base"
         {...props}
       />
     ),
     ol: OrderedList,
-    img: (props) => (
-      <figure className="my-4 flex flex-col items-center justify-center">
-        <MdxImage {...props} className="select-none" />
-        {props.alt ? (
-          <figcaption className="text-xs font-normal text-gray-500 dark:text-gray-300">
-            {props.alt}
-          </figcaption>
-        ) : null}
-      </figure>
-    ),
+    img: MarkdownImage,
     hr: () => (
       <hr className="!w-max-[calc(100%+80px)] col-span-3! my-2 border-dashed opacity-30 md:-mx-10 dark:border-zinc-800/80" />
     ),
