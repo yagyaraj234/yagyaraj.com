@@ -166,12 +166,14 @@ export function CodeBlockMain({
         <CopyButton content={children} />
       </div>
       <pre
+        data-markdown-language={lang}
         className={cn(
           "relative overflow-x-auto p-4 text-[13px] leading-6",
           "font-['ui-monospace','SFMono-Regular','Menlo','Monaco','Consolas','Liberation_Mono','Courier_New','monospace']",
           diff && "border-gray-70 border-l"
         )}
       >
+        <template data-markdown-code="">{children}</template>
         <div className="dark:hidden">
           <CodeBlockRaw
             diff={diff}
