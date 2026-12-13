@@ -2,6 +2,8 @@ import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
 import { Section } from "@/app/components/ui/section"
 import { TechTag } from "@/app/components/ui/tech-tag"
+import type { Metadata } from "next"
+import { USER } from "@/data/user.data"
 
 interface Project {
   name: string
@@ -94,9 +96,35 @@ const projects: Project[] = [
   },
 ]
 
+const title = "Lab: Things I've Built | Yagyaraj"
+const description =
+  "Projects built by Yagyaraj, including GhostNote, Slides, Trevyn, Helix, Collab, Preap and Runza."
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: "/lab" },
+  openGraph: {
+    title,
+    description,
+    url: "/lab",
+    siteName: `${USER.displayName} Portfolio`,
+    images: [{ url: USER.ogImage, width: 1200, height: 630, alt: title }],
+    locale: "en_IN",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    creator: `@${USER.xHandle ?? USER.username}`,
+    title,
+    description,
+    images: [USER.ogImage],
+  },
+}
+
 export default function Page() {
   return (
-    <main className="flex-1 pb-24">
+    <main id="content" tabIndex={-1} className="flex-1 pb-24">
       <h1 className="hero-name">
         Things I’ve Built
         <br />

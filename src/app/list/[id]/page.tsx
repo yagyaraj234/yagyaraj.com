@@ -136,6 +136,7 @@ export async function generateMetadata({
   return {
     title: `${metadata.title} | Yagyaraj`,
     description: metadata.description,
+    alternates: { canonical: `/list/${id}` },
     openGraph: {
       title: metadata.title,
       description: metadata.description,
@@ -154,6 +155,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
+      creator: `@${USER.xHandle ?? USER.username}`,
       title: metadata.title,
       description: metadata.description,
       images: [ogImageUrl],
@@ -177,7 +179,11 @@ export default async function ListItemPage({ params }: ListPageProps) {
   const videoUrl = metadata.videoUrl
 
   return (
-    <main className="min-h-[calc(100vh-128px)] pb-12 font-sans">
+    <main
+      id="content"
+      tabIndex={-1}
+      className="min-h-[calc(100vh-128px)] pb-12 font-sans"
+    >
       <header className="py-8">
         <div className="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium tracking-[0.18em] text-zinc-500 uppercase dark:text-zinc-400">
           <span>Learning List</span>

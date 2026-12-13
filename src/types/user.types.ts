@@ -16,6 +16,7 @@ export interface User {
   lastName: string
   displayName: string
   username: string
+  xHandle?: string
   gender?: string
   pronouns?: string
 

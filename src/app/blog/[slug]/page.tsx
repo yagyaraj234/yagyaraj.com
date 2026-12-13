@@ -1,4 +1,5 @@
 import { blogData } from "./data"
+import { resolvePostOgImage } from "@/lib/og-image"
 import { USER } from "@/data/user.data"
 import { getPostMetadata } from "@/lib/mdx-utils"
 import { Metadata } from "next"
@@ -33,11 +34,7 @@ export async function generateMetadata({
     tags = [],
     ogImage = "",
   } = postMetadata
-  const ogImageUrl = ogImage
-    ? ogImage.startsWith("http")
-      ? ogImage
-      : `${USER.website}${ogImage}`
-    : `${USER.website}/api/og/blog/${slug}`
+  const ogImageUrl = resolvePostOgImage(ogImage, slug)
 
   return {
     title: `${title} | Yagyaraj`,
@@ -63,6 +60,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
+      creator: `@${USER.xHandle ?? USER.username}`,
       title: `${title} | Yagyaraj`,
       description: summary || `${title} - Blog post by ${author}`,
       images: [ogImageUrl],
@@ -87,8 +85,38 @@ export default async function Page({
       })
     : new Date().toLocaleDateString()
 
+  const postUrl = `${USER.website}/blog/${slug}`
+  const blogPostingJsonLd = postMetadata
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: postMetadata.title,
+        ...(postMetadata.summary ? { description: postMetadata.summary } : {}),
+        ...(postMetadata.date ? { datePublished: postMetadata.date } : {}),
+        ...(postMetadata.lastUpdated || postMetadata.date
+          ? { dateModified: postMetadata.lastUpdated ?? postMetadata.date }
+          : {}),
+        author: {
+          "@type": "Person",
+          name: postMetadata.author || `${USER.firstName} ${USER.lastName}`,
+          url: USER.website,
+        },
+        url: postUrl,
+        mainEntityOfPage: { "@type": "WebPage", "@id": postUrl },
+        image: resolvePostOgImage(postMetadata.ogImage, slug),
+      }
+    : null
+
   return (
-    <div className="mt-8 font-sans">
+    <main id="content" tabIndex={-1} className="mt-8 font-sans outline-none">
+      {blogPostingJsonLd ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(blogPostingJsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+      ) : null}
       <PostTitle
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -134,7 +162,7 @@ export default async function Page({
           </Link>
         ))}
       </div>
-    </div>
+    </main>
   )
 }
 

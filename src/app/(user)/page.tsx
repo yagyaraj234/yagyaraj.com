@@ -18,48 +18,9 @@ import { Email } from "../components/email-extend"
 const badgeClass =
   "mx-0.5 cursor-pointer rounded bg-zinc-50 px-1 py-0.5 text-sm ring ring-zinc-200 transition-colors hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-200 dark:ring-zinc-800 dark:hover:bg-zinc-800"
 
-// FAQ data for invisible FAQPage JSON-LD (AEO/SEO only, not rendered)
-const faqData = [
-  {
-    question: "What technologies does Yagyaraj work with?",
-    answer:
-      "Yagyaraj specializes in React, Next.js, TypeScript, Node.js, TailwindCSS, Prisma, Firebase, MongoDB, and Docker. He builds full-stack web applications with a focus on performance, scalability, and clean architecture.",
-  },
-  {
-    question: "How can I hire Yagyaraj for a project?",
-    answer:
-      "You can reach out via email at hey@yagyaraj.com or send a direct message on LinkedIn. Yagyaraj is available for freelance projects, consulting, and full-time opportunities.",
-  },
-  {
-    question: "What is Yagyaraj's development approach?",
-    answer:
-      "Yagyaraj follows a user-first development approach. He focuses on building performant, accessible, and maintainable applications using modern web standards. Every project starts with understanding the problem, followed by clean architecture design and iterative development.",
-  },
-]
-
 export default function Home() {
-  // FAQPage JSON-LD for AEO invisible to users, picked up by bots
-  const faqJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqData.map((faq) => ({
-      "@type": "Question",
-      name: faq.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: faq.answer,
-      },
-    })),
-  }
-
   return (
-    <main className="box-border" role="main">
-      {/* Invisible structured data for SEO/AEO */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
-
+    <main id="content" tabIndex={-1} className="box-border" role="main">
       {/* Intro */}
       <div className="text-muted mt-6 space-y-4 text-base leading-relaxed tracking-wide normal-case lg:mt-8">
         <p>
@@ -119,7 +80,7 @@ export default function Home() {
         <SectionHeader
           id="writings-title"
           title="Recent writings"
-          href="/writings"
+          href="/blog"
         />
         <div className="text-muted mt-5 text-base">
           <BlogList />
