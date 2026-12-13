@@ -185,14 +185,45 @@ function convertInlineFormatting(html: string): string {
     .replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, "`$1`")
 }
 
-function convertCodeBlocks(html: string): string {
-  return html.replace(
-    /<pre\b[^>]*>([\s\S]*?)<\/pre>/gi,
-    (_match: string, content: string): string => {
-      const code = decodeHtml(stripTags(content)).trim()
-      return code ? `\n\n\`\`\`\n${code}\n\`\`\`\n\n` : "\n\n"
+function protectCodeBlocks(html: string): {
+  html: string
+  restore: (markdown: string) => string
+} {
+  const marker = "MARKDOWN_CODE_" + crypto.randomUUID() + "_"
+  const blocks: string[] = []
+
+  const protectedHtml = html.replace(
+    /<pre\b([^>]*)>([\s\S]*?)<\/pre>/gi,
+    (_match: string, attributes: string, content: string): string => {
+      // The custom renderer includes both color themes in its visual markup.
+      const source = content.match(
+        /<template\b[^>]*\bdata-markdown-code=""[^>]*>([\s\S]*?)<\/template>/i
+      )?.[1]
+      const code = decodeHtml(source ?? stripTags(content))
+      if (!code.trim()) return "\n\n"
+
+      const language = getAttribute(attributes, "data-markdown-language") ?? ""
+      const info = /^[\w.+#-]+$/.test(language) ? language : ""
+      const fenceLength = [...code.matchAll(/`+/g)].reduce(
+        (longest, match) => Math.max(longest, match[0].length + 1),
+        3
+      )
+      const fence = "`".repeat(fenceLength)
+      blocks.push(
+        fence + info + "\n" + code + (code.endsWith("\n") ? "" : "\n") + fence
+      )
+      return "\n\n" + marker + (blocks.length - 1) + "_\n\n"
     }
   )
+
+  return {
+    html: protectedHtml,
+    restore: (markdown: string): string =>
+      markdown.replace(
+        new RegExp(marker + "(\\d+)_", "g"),
+        (match, index) => blocks[Number(index)] ?? match
+      ),
+  }
 }
 
 function normalizeText(value: string): string {
@@ -218,7 +249,8 @@ function htmlToMarkdownBody(html: string): string {
     .replace(/<style[\s\S]*?<\/style>/gi, "")
     .replace(/<svg[\s\S]*?<\/svg>/gi, "")
 
-  markdown = convertCodeBlocks(markdown)
+  const codeBlocks = protectCodeBlocks(markdown)
+  markdown = codeBlocks.html
   markdown = convertImages(markdown)
   markdown = convertLinks(markdown)
   markdown = convertHeadings(markdown)
@@ -233,7 +265,7 @@ function htmlToMarkdownBody(html: string): string {
   markdown = stripTags(markdown)
   markdown = decodeHtml(markdown)
 
-  return normalizeMarkdown(markdown)
+  return codeBlocks.restore(normalizeMarkdown(markdown))
 }
 
 function frontmatter(metadata: PageMetadata): string {
@@ -260,9 +292,13 @@ export function convertHtmlToMarkdown(html: string): MarkdownConversionResult {
   const jsonLd = extractJsonLd(html)
   const structuredData =
     jsonLd.length > 0 ? `\n\n\`\`\`json\n${jsonLd.join("\n")}\n\`\`\`` : ""
-  const markdown = normalizeMarkdown(
-    [metadataBlock, body].filter(Boolean).join("\n\n") + structuredData
-  )
+  const markdown = [
+    normalizeMarkdown(metadataBlock),
+    body,
+    normalizeMarkdown(structuredData),
+  ]
+    .filter(Boolean)
+    .join("\n\n")
 
   return {
     markdown,
