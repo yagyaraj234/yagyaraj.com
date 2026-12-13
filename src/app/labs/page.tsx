@@ -209,7 +209,7 @@ export default function LabsPage() {
   const count = filtered.length
 
   return (
-    <main className="flex-1 pb-24">
+    <main id="content" tabIndex={-1} className="flex-1 pb-24">
       {/* Page header */}
       <div className="border-foreground/8 mt-8 flex items-end justify-between gap-4 border-b pb-5">
         <div className="flex flex-col gap-1">

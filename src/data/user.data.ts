@@ -5,6 +5,8 @@ export const USER: User = {
   lastName: "Lodhi",
   displayName: "Yagyaraj",
   username: "yagyaraj234",
+  // Current X (Twitter) handle; differs from the GitHub/LinkedIn username.
+  xHandle: "heyraj__",
   gender: "male",
   pronouns: "he/him",
   bio: "AI-Native Software Engineer at WaveMaker | Building React runtime and code generation infrastructure",

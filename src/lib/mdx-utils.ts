@@ -53,7 +53,8 @@ export function getPostMetadata(slug: string): PostMetadata | null {
                 .map((tag) => tag.trim().replace(/["']/g, ""))
             : [],
           slug,
-          ogImage: ogImageMatch ? ogImageMatch[1] : undefined,
+          // Group 2 is the URL; group 1 is the opening quote character.
+          ogImage: ogImageMatch ? ogImageMatch[2] : undefined,
         }
 
         return metadata

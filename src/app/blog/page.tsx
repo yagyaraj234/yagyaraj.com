@@ -27,6 +27,14 @@ export const metadata = {
     locale: "en_US",
     type: "website",
   },
+  twitter: {
+    card: "summary_large_image",
+    creator: `@${USER.xHandle ?? USER.username}`,
+    title: "Blog | Yagyaraj",
+    description:
+      "Thoughts on software engineering, web development, and building products.",
+    images: ["https://yagyaraj.com/api/og"],
+  },
 }
 
 export default async function BlogIndexPage() {
@@ -34,6 +42,8 @@ export default async function BlogIndexPage() {
 
   return (
     <main
+      id="content"
+      tabIndex={-1}
       className="prose dark:prose-invert min-h-[calc(100vh-128px)] w-full max-w-none"
       role="main"
     >

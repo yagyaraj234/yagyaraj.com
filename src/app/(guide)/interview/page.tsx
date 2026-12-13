@@ -1,8 +1,36 @@
+import type { Metadata } from "next"
+import { USER } from "@/data/user.data"
 import { InterviewClient } from "@/components/interview-client"
 import { DifficultyLevel, InterviewQuestion } from "@/types/interview"
 import interviewData from "./questions.json"
 
 export const dynamic = "force-static"
+
+const title = "Frontend Roadmap & Interview Questions | Yagyaraj"
+const description =
+  "Frontend interview questions and roadmap covering JavaScript, React, browser fundamentals, performance, machine coding and more, with progress tracking."
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: "/interview" },
+  openGraph: {
+    title,
+    description,
+    url: "/interview",
+    siteName: `${USER.displayName} Portfolio`,
+    images: [{ url: USER.ogImage, width: 1200, height: 630, alt: title }],
+    locale: "en_IN",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    creator: `@${USER.xHandle ?? USER.username}`,
+    title,
+    description,
+    images: [USER.ogImage],
+  },
+}
 
 interface RawInterviewQuestion {
   id: number
@@ -47,8 +75,8 @@ const questions: InterviewQuestion[] = (
 // This is a Server Component, it fetches the static data and passes it to the Client Component
 export default function Page() {
   return (
-    <div className="min-h-0 flex-1">
+    <main id="content" tabIndex={-1} className="min-h-0 flex-1 outline-none">
       <InterviewClient initialQuestions={questions} />
-    </div>
+    </main>
   )
 }

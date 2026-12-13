@@ -122,7 +122,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: siteTitle,
     description: siteDescription,
-    creator: `@${USER.username}`,
+    creator: `@${USER.xHandle ?? USER.username}`,
     images: [USER.ogImage],
   },
   alternates: {
@@ -165,6 +165,12 @@ export default function RootLayout({
           suppressHydrationWarning
         >
           <UmamiAnalytics />
+          <a
+            href="#content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:text-black focus:shadow-md focus:ring-2 focus:ring-[#1D6FA4] dark:focus:bg-zinc-900 dark:focus:text-white"
+          >
+            Skip to content
+          </a>
           <ThemeProvider
             attribute="class"
             defaultTheme="light"
@@ -190,7 +196,7 @@ export default function RootLayout({
                       sameAs: [
                         `https://github.com/${USER.username}`,
                         `https://linkedin.com/in/${USER.username}`,
-                        `https://x.com/${USER.username}`,
+                        `https://x.com/${USER.xHandle ?? USER.username}`,
                       ],
                     },
                     dateCreated: USER.dateCreated,
