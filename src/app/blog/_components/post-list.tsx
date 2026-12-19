@@ -117,7 +117,7 @@ export default function PostList({ posts }: { posts: PostIndexItem[] }) {
                 prefetch={false}
                 className="block py-5 transition-opacity"
               >
-                <h2 className="text-lg font-semibold tracking-tight text-(--color-text-primary) transition-colors group-hover:text-[#1D6FA4] dark:group-hover:text-[#5BA8D6]">
+                <h2 className="doom:group-hover:text-(--doom-gold)! text-lg font-semibold tracking-tight text-(--color-text-primary) transition-colors group-hover:text-[#1D6FA4] dark:group-hover:text-[#5BA8D6]">
                   {metadata.title}
                 </h2>
 

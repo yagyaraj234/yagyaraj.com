@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @plugin "tailwind-scrollbar";
-@custom-variant dark (&:is(.dark *));
+/* Doomsday is a dark theme, so every `dark:` style applies to it too. */
+@custom-variant dark (&:is(.dark *, .doomsday *));
+@custom-variant doom (&:is(.doomsday *));
 
 @theme {
   --color-background: var(--background);
@@ -150,3 +152,124 @@ button {
 }
 
 /* Section eyebrow label  small uppercase mono, used across home sections */
+
+/* ------------------------------------------------------------------ */
+/* Doomsday theme: dark green armor, gold trim. Unlayered on purpose so */
+/* it wins over the `dark:` utilities it sits on top of.                */
+/* ------------------------------------------------------------------ */
+.doomsday {
+  color-scheme: dark;
+
+  --doom-gold: #e8be4c;
+  --doom-gold-bright: #ffd97a;
+  --doom-gold-deep: #a8841f;
+  --doom-green: #1e3a26;
+
+  --background: #060907;
+  --foreground: #ece6cf;
+  --muted: rgb(236 230 207 / 0.72);
+
+  --color-bg-secondary: #0d1510;
+  --color-border: rgba(232, 190, 76, 0.16);
+  --color-border-hover: rgba(232, 190, 76, 0.4);
+  --color-text-primary: #f4ecd0;
+  --color-text-secondary: #9b9a83;
+  --color-text-tertiary: #646650;
+}
+
+.doomsday body {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(
+      ellipse at 50% -10%,
+      rgb(232 190 76 / 0.16),
+      transparent 34rem
+    ),
+    radial-gradient(
+      circle at 100% 110%,
+      rgb(30 58 38 / 0.55),
+      transparent 38rem
+    ),
+    radial-gradient(circle at 0% 60%, rgb(30 58 38 / 0.35), transparent 30rem),
+    repeating-linear-gradient(
+      135deg,
+      rgb(232 190 76 / 0.025) 0 1px,
+      transparent 1px 14px
+    );
+  background-attachment: fixed;
+}
+
+.doomsday ::selection {
+  background: var(--doom-gold);
+  color: #060907;
+}
+
+.doomsday a:focus-visible,
+.doomsday button:focus-visible,
+.doomsday [role="button"]:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--doom-gold);
+}
+
+/* Gold leaf on the hero accent */
+.doomsday .hero-name em span {
+  background: linear-gradient(
+    100deg,
+    var(--doom-gold-deep) 0%,
+    var(--doom-gold-bright) 35%,
+    var(--doom-gold) 50%,
+    var(--doom-gold-bright) 65%,
+    var(--doom-gold-deep) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: doom-gleam 5s ease-in-out infinite;
+}
+
+@keyframes doom-gleam {
+  0%,
+  100% {
+    background-position: 100% 0;
+  }
+  50% {
+    background-position: 0% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doomsday .hero-name em span {
+    animation: none;
+  }
+}
+
+/* Takeover transition (see components/doomsday/takeover.ts). Scoped to the */
+/* data attribute so no other view transition is affected.                  */
+html[data-doom-transition]::view-transition-old(root),
+html[data-doom-transition]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-doom-transition="exit"]::view-transition-old(root) {
+  z-index: 2;
+}
+
+html[data-doom-transition="exit"]::view-transition-new(root) {
+  z-index: 1;
+}
+
+html[data-doom-transition]::view-transition-group(doom-tendrils) {
+  animation: none;
+  z-index: 10;
+}
+
+html[data-doom-transition]::view-transition-old(doom-tendrils) {
+  display: none;
+}
+
+html[data-doom-transition]::view-transition-new(doom-tendrils) {
+  animation: none;
+}
