@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { readPosts } from "@/lib/blog.utils"
+import { getAllPostsMetadata } from "@/lib/mdx-utils"
 import { USER } from "@/data/user.data"
 
 export const dynamic = "force-static"
@@ -43,24 +43,24 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 })
 
-export default async function BlogIndexPage() {
-  const posts = await readPosts()
+export default function BlogIndexPage() {
+  const posts = getAllPostsMetadata()
 
   return (
     <main id="content" tabIndex={-1} className="outline-none">
       <h1 className="mb-8 font-medium">Writing</h1>
       <ul className="space-y-4">
-        {posts.map(({ slug, metadata }) => (
+        {posts.map(({ slug, title, date }) => (
           <li key={slug} className="flex items-baseline justify-between gap-4">
             <Link href={`/blog/${slug}`} prefetch={false} className="link">
-              {metadata.title}
+              {title}
             </Link>
-            {metadata.date && (
+            {date && (
               <time
-                dateTime={metadata.date}
+                dateTime={date}
                 className="shrink-0 text-[13px] text-(--color-text-secondary) tabular-nums"
               >
-                {dateFormat.format(new Date(metadata.date))}
+                {dateFormat.format(new Date(date))}
               </time>
             )}
           </li>

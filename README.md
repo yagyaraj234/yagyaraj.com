@@ -1,22 +1,21 @@
 # Yagyaraj Portfolio
 
-A modern, responsive portfolio website built with Next.js 14, showcasing my journey as a full-stack software engineer from India.
+A responsive portfolio built with Next.js 16, showcasing my journey as a full-stack software engineer from India.
 
 ## 🚀 Features
 
 - **Modern Design**: Clean, minimalist design with dark/light theme support
-- **Smooth Animations**: Powered by Motion library for engaging user interactions
+- **Animations** use CSS transitions and respect reduced motion for image and company previews
 - **Responsive**: Fully responsive design that works on all devices
-- **Performance Optimized**: Built with Next.js 14 for optimal performance
+- **Static blog pages** include heading links and syntax highlighting before hydration
 - **SEO Friendly**: Complete metadata and Open Graph tags for better discoverability
 - **Smooth Scrolling**: Enhanced scrolling experience with Lenis
 
 ## 🛠️ Tech Stack
 
-- **Framework**: Next.js 14 with App Router
+- **Framework**: Next.js 16 with App Router
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
-- **Animations**: Motion (Framer Motion)
 - **Icons**: Lucide React, React Icons
 - **Smooth Scrolling**: Lenis
 - **Theme**: next-themes for dark/light mode
@@ -34,7 +33,7 @@ A modern, responsive portfolio website built with Next.js 14, showcasing my jour
 
 ### Prerequisites
 
-- Node.js 18+ 
+- Node.js 20.9 or later
 - npm, yarn, pnpm, or bun
 
 ### Installation
@@ -104,6 +103,7 @@ Update the following in `src/app/page.tsx`:
 - `npm run build` - Build for production
 - `npm run start` - Start production server
 - `npm run lint` - Run ESLint
+- `npm test` - Run the MDX rendering tests with Bun
 - `npm run postbuild` - Generate sitemap after build
 
 ## 🌐 Deployment

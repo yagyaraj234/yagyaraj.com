@@ -4,15 +4,13 @@ import styles from "./ordered-list.module.css"
 export function OrderedList({ children }: { children: React.ReactNode }) {
   return (
     <ol className={styles.wrapper}>
-      {React.Children.toArray(children)
-        .filter(Boolean)
-        .map((child: any, index) =>
-          child.props ? (
-            <li className={styles.item} key={index}>
-              <div>{child.props.children}</div>
-            </li>
-          ) : null
-        )}
+      {React.Children.map(children, (child) =>
+        React.isValidElement<{ children?: React.ReactNode }>(child) ? (
+          <li className={styles.item}>
+            <div>{child.props.children}</div>
+          </li>
+        ) : null
+      )}
     </ol>
   )
 }

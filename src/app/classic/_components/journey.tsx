@@ -3,15 +3,11 @@
 import Link from "next/link"
 import Image from "next/image"
 import { useState } from "react"
+import { Preview } from "./preview"
 import { Section, SectionHeader } from "./section"
 import { TechTag } from "./tech-tag"
 
 // ─── Tooltip Cards ────────────────────────────────────────────────────────────
-import dynamic from "next/dynamic"
-const Preview = dynamic(() => import("./preview"), {
-  ssr: false,
-})
-
 export const RavaAICard = () => (
   <>
     <Image
@@ -21,32 +17,12 @@ export const RavaAICard = () => (
       width={500}
       className="h-max w-full rounded-md"
       loading="eager"
-      priority
       unoptimized
     />
-    <p className="mt-4 text-sm text-neutral-600 normal-case dark:text-neutral-400">
+    <span className="mt-4 block text-sm text-neutral-600 normal-case dark:text-neutral-400">
       Rava AI is an agentic AI-powered go-to-market (GTM) platform for startups,
       automating strategy, marketing content, and investor pitch decks.
-    </p>
-  </>
-)
-
-const SkillRazrCard = () => (
-  <>
-    <Image
-      src="/tooltip/skillrazr.webp"
-      alt="SkillRazr"
-      className="h-max w-full rounded-md"
-      loading="eager"
-      priority
-      unoptimized
-      height={500}
-      width={500}
-    />
-    <p className="mt-4 text-sm text-neutral-600 normal-case dark:text-neutral-400">
-      SkillRazr offers online tech training, internships, and skill development
-      programs designed to prepare students for jobs.
-    </p>
+    </span>
   </>
 )
 
@@ -59,13 +35,12 @@ export const WavemakerCard = () => (
       loading="eager"
       height={500}
       width={500}
-      priority
       unoptimized
     />
-    <p className="mt-4 text-sm text-neutral-600 normal-case dark:text-neutral-400">
+    <span className="mt-4 block text-sm text-neutral-600 normal-case dark:text-neutral-400">
       WaveMaker offers a low-code development platform for professional
       developers to build web and mobile applications using open standards.
-    </p>
+    </span>
   </>
 )
 
@@ -210,40 +185,6 @@ const experiences = [
     ],
     tooltipContent: <RavaAICard />,
   },
-  // {
-  //   id: "skillrazr",
-  //   role: "Full-stack Developer Intern",
-  //   company: "SkillRazr",
-  //   href: "https://skillrazr.com",
-  //   date: "Oct – Dec 2023",
-  //   summary:
-  //     "Interactive developer learning platforms built on GCP and Firebase.",
-  //   points: [
-  //     <>
-  //       Built{" "}
-  //       <strong className="font-medium text-zinc-900 dark:text-zinc-100">
-  //         interactive Git & SQL learning environments
-  //       </strong>{" "}
-  //       real commands in a sandboxed browser, not videos.
-  //     </>,
-  //     <>
-  //       Shipped a{" "}
-  //       <strong className="font-medium text-zinc-900 dark:text-zinc-100">
-  //         responsive UI system
-  //       </strong>{" "}
-  //       across mobile, tablet, and desktop, lifting completion rates.
-  //     </>,
-  //     <>
-  //       Led{" "}
-  //       <strong className="font-medium text-zinc-900 dark:text-zinc-100">
-  //         UI/UX upgrades
-  //       </strong>{" "}
-  //       standardising components and reducing learner friction.
-  //     </>,
-  //   ],
-  //   tags: ["React", "Firebase", "GCP", "Responsive Design"],
-  //   tooltipContent: <SkillRazrCard />,
-  // },
 ]
 
 // ─── Component ────────────────────────────────────────────────────────────────

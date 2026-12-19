@@ -37,8 +37,10 @@ export async function GET() {
             gap: 28,
           }}
         >
+          {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse rasterizes this avatar into the share card. */}
           <img
             src="https://avatars.githubusercontent.com/yagyaraj234"
+            alt=""
             width={100}
             height={100}
             style={{

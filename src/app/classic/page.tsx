@@ -1,5 +1,4 @@
 import { UserInfo } from "./_components/user-info"
-import Link from "next/link"
 import { ArrowUpRight, Mail } from "lucide-react"
 import { Journey, RavaAICard, WavemakerCard } from "./_components/journey"
 import { Projects } from "./_components/projects"
@@ -49,16 +48,16 @@ export default function Home() {
         {social_links.map((link, idx) => (
           <Tooltip key={idx}>
             <TooltipTrigger asChild>
-              <Link
-                key={link.name}
+              <a
                 href={link.url}
                 target="_blank"
+                rel="noopener"
                 title={link.name}
                 className="inline-flex items-center justify-center rounded-md p-2 text-zinc-500 transition-colors duration-200 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                 aria-label={link.name}
               >
                 <link.icon aria-hidden="true" className="size-4" />
-              </Link>
+              </a>
             </TooltipTrigger>
 
             <TooltipContent>
@@ -113,7 +112,7 @@ export default function Home() {
                 you building, and where is it stuck?
               </p>
             </div>
-            <Link
+            <a
               href="mailto:hey@yagyaraj.com?subject=Project%20conversation"
               className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#1D6FA4] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-[transform,background-color,box-shadow] hover:-translate-y-0.5 hover:bg-[#185f8c] hover:shadow-md active:translate-y-0"
             >
@@ -122,20 +121,21 @@ export default function Home() {
                 aria-hidden="true"
                 className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               />
-            </Link>
+            </a>
           </div>
           <div className="font-dm-mono relative mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-(--color-border) pt-3 text-[10px] text-(--color-text-tertiary)">
             <span>Opens your email app</span>
             <span aria-hidden="true">·</span>
             <span>hey@yagyaraj.com</span>
             <span aria-hidden="true">·</span>
-            <Link
+            <a
               href="/linkedin"
               target="_blank"
+              rel="noopener"
               className="transition-colors hover:text-(--color-text-primary)"
             >
               Prefer LinkedIn?
-            </Link>
+            </a>
           </div>
         </div>
       </Section>

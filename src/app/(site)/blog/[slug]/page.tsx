@@ -1,14 +1,14 @@
-import { blogData } from "./data"
-import { resolvePostOgImage } from "@/lib/og-image"
+import type { Metadata } from "next"
+import { cache } from "react"
 import { USER } from "@/data/user.data"
-import { getPostMetadata } from "@/lib/mdx-utils"
-import { Metadata } from "next"
-import { Callout } from "@/app/components/mdx/callout"
-import { FAQ } from "@/app/components/mdx/faq"
-import { Aside } from "@/app/components/mdx/aside"
-import { Annotation } from "@/app/components/mdx/annotation"
-import { Columns, ColumnRight } from "@/app/components/mdx/columns"
-import { Note, InlineNote } from "@/app/components/mdx/note"
+import { getAllPostSlugs, getPostMetadata } from "@/lib/mdx-utils"
+import { resolvePostOgImage } from "@/lib/og-image"
+
+const getArticle = cache((slug: string) => {
+  const post = getPostMetadata(slug)
+  if (!post) return null
+  return { ...post, ogImage: resolvePostOgImage(post.ogImage, slug) }
+})
 
 export async function generateMetadata({
   params,
@@ -16,7 +16,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const postMetadata = getPostMetadata(slug)
+  const postMetadata = getArticle(slug)
 
   if (!postMetadata) {
     return {
@@ -29,9 +29,8 @@ export async function generateMetadata({
     summary,
     author = "Yagyaraj",
     tags = [],
-    ogImage = "",
+    ogImage: ogImageUrl,
   } = postMetadata
-  const ogImageUrl = resolvePostOgImage(ogImage, slug)
 
   return {
     title: `${title} | Yagyaraj`,
@@ -73,7 +72,7 @@ export default async function Page({
   const { slug } = await params
   const { default: Post } = await import(`@/content/${slug}.mdx`)
 
-  const postMetadata = getPostMetadata(slug)
+  const postMetadata = getArticle(slug)
   const publishDate = postMetadata?.date
     ? new Date(postMetadata.date).toLocaleDateString("en-US", {
         year: "numeric",
@@ -100,7 +99,7 @@ export default async function Page({
         },
         url: postUrl,
         mainEntityOfPage: { "@type": "WebPage", "@id": postUrl },
-        image: resolvePostOgImage(postMetadata.ogImage, slug),
+        image: postMetadata.ogImage,
       }
     : null
 
@@ -122,25 +121,14 @@ export default async function Page({
       </p>
 
       <article className="[&>br]:hidden">
-        <Post
-          components={{
-            Callout,
-            FAQ,
-            Aside,
-            Annotation,
-            Columns,
-            ColumnRight,
-            Note,
-            InlineNote,
-          }}
-        />
+        <Post />
       </article>
     </main>
   )
 }
 
 export function generateStaticParams() {
-  return blogData.map((slug) => ({ slug }))
+  return getAllPostSlugs().map((slug) => ({ slug }))
 }
 
 export const dynamicParams = false
