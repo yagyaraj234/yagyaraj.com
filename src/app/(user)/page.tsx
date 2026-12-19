@@ -101,11 +101,11 @@ export default function Home() {
         <div className="relative mt-5 overflow-hidden rounded-xl border border-(--color-border) bg-(--color-bg-secondary)/55 p-5 sm:p-6">
           <div
             aria-hidden="true"
-            className="doom:bg-[#e8be4c]/12! absolute -top-16 -right-16 size-40 rounded-full bg-[#1D6FA4]/8 blur-3xl"
+            className="doom:bg-[#39e46f]/12! absolute -top-16 -right-16 size-40 rounded-full bg-[#1D6FA4]/8 blur-3xl"
           />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-lg">
-              <div className="doom:bg-(--color-bg-secondary)! doom:text-(--doom-gold)! mb-3 flex size-9 items-center justify-center rounded-lg border border-(--color-border) bg-white text-[#1D6FA4] shadow-sm dark:bg-zinc-900 dark:text-[#5BA8D6]">
+              <div className="doom:bg-(--color-bg-secondary)! doom:text-(--doom-accent)! mb-3 flex size-9 items-center justify-center rounded-lg border border-(--color-border) bg-white text-[#1D6FA4] shadow-sm dark:bg-zinc-900 dark:text-[#5BA8D6]">
                 <Mail aria-hidden="true" className="size-4" />
               </div>
               <p className="text-base font-medium tracking-tight text-(--color-text-primary)">
@@ -118,7 +118,7 @@ export default function Home() {
             </div>
             <Link
               href="mailto:hey@yagyaraj.com?subject=Project%20conversation"
-              className="group doom:bg-(--doom-gold)! doom:text-[#060907]! doom:shadow-[0_0_24px_rgb(232_190_76/0.25)]! doom:hover:bg-(--doom-gold-bright)! inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#1D6FA4] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-[transform,background-color,box-shadow] hover:-translate-y-0.5 hover:bg-[#185f8c] hover:shadow-md active:translate-y-0"
+              className="group doom:bg-(--doom-accent)! doom:text-[#060907]! doom:shadow-[0_0_24px_rgb(57_228_111/0.25)]! doom:hover:bg-(--doom-accent-bright)! inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#1D6FA4] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-[transform,background-color,box-shadow] hover:-translate-y-0.5 hover:bg-[#185f8c] hover:shadow-md active:translate-y-0"
             >
               Write an email
               <ArrowUpRight

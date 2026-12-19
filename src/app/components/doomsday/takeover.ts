@@ -1,17 +1,21 @@
 /**
  * Doomsday takeover transition.
  *
- * Clicking the doomsday toggle grows dark, gold-rimmed tendrils out of the
- * button. The new theme is revealed behind them through an organic, wobbling
- * blob that trails the tendrils, so the page looks like it is being consumed.
- * Leaving doomsday plays the same thing in reverse: the doomsday page shrinks
- * back into the button while the tendrils retract.
+ * Clicking the doomsday toggle whips glossy black tendrils out of the button.
+ * The new theme is revealed behind them by a circle with a glowing green
+ * front that trails the tendril tips. Then the tendrils let go of the button
+ * and slide off the edges of the screen, so it looks like something passed
+ * over the page. Leaving doomsday plays the same timeline backwards: the
+ * tendrils come back in from the edges and drag the doomsday page back into
+ * the button.
  *
  * Built on the View Transitions API: the old page is a frozen snapshot, the
- * new page is live, and the tendril canvas gets its own `view-transition-name`
- * so it keeps animating above both. Browsers without the API get the tendrils
- * as a plain overlay with the theme swapped mid-way. Reduced motion skips the
- * animation entirely.
+ * new page is live, and the tendril canvas has its own `view-transition-name`
+ * so it keeps animating above both. The reveal is a plain `circle()` clip
+ * animated by the browser through WAAPI. Tendril geometry is built once up
+ * front into typed arrays, so a frame does arithmetic and a fill per tendril
+ * with no allocations. Browsers without the API get the tendrils as a plain
+ * overlay with the theme swapped mid-way. Reduced motion skips the animation.
  */
 
 export type TakeoverDirection = "enter" | "exit"
@@ -24,19 +28,27 @@ export interface TakeoverOptions {
   apply: () => void
 }
 
-interface Point {
-  x: number
-  y: number
-}
-
 interface Tendril {
-  points: Point[]
-  /** Width at the root, in CSS px. */
+  /** Rest positions of the spine, interleaved x,y. */
+  spine: Float32Array
+  /** Unit normals of the spine at rest, interleaved x,y. */
+  normal: Float32Array
+  /** Half width at each spine point before head and tail tapering. */
+  half: Float32Array
+  /** Scratch buffers for the outline of the current frame, interleaved x,y. */
+  left: Float32Array
+  right: Float32Array
+  count: number
   width: number
-  /** Global growth progress (0..1) at which this tendril starts growing. */
+  /** Growth progress (0..1) at which this tendril starts. */
   startAt: number
-  /** Share of the global growth window this tendril needs to fully grow. */
+  /** Share of the growth window this tendril needs to reach full length. */
   span: number
+  /** Lateral whip that travels down the body. */
+  whipAmp: number
+  whipFreq: number
+  whipSpeed: number
+  phase: number
 }
 
 interface Spark {
@@ -50,26 +62,58 @@ interface Spark {
 }
 
 const TENDRIL_LAYER_NAME = "doom-tendrils"
-const ENTER_DURATION = 1350
-const EXIT_DURATION = 1150
-const BLOB_VERTICES = 56
-const BLOB_KEYFRAMES = 28
+const ENTER_DURATION = 1500
+const EXIT_DURATION = 1300
+const STEP_PX = 14
+const MAX_SPARKS = 140
 
-const BODY_COLOR = "#070b08"
-const BODY_SHADE = "#14231a"
-const RIM_COLOR = "rgba(232, 190, 76, 0.75)"
-const SPARK_CORE = "255, 222, 128"
+// Timeline in forward time u (0..1). Exit runs it backwards.
+const GROW_END = 0.5
+const REVEAL_START = 0.06
+const REVEAL_END = 0.62
+const RELEASE_START = 0.56
+// cubic-bezier(0.55, 0, 0.25, 1), shared by the clip and the glowing front.
+const REVEAL_BEZIER: [number, number, number, number] = [0.55, 0, 0.25, 1]
+
+const BODY = "#020302"
+const SHEEN = "rgba(150, 255, 190, 0.16)"
+const RIM = "rgba(120, 255, 170, 0.55)"
 
 const clamp = (v: number, min = 0, max = 1): number =>
   Math.min(max, Math.max(min, v))
-const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3)
-const easeInOutCubic = (t: number): number =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+const easeOutQuart = (t: number): number => 1 - Math.pow(1 - t, 4)
+const easeInCubic = (t: number): number => t * t * t
 const smoothstep = (t: number): number => {
   const c = clamp(t)
   return c * c * (3 - 2 * c)
 }
 
+/** Solves a CSS cubic-bezier for y at a given x, so canvas and CSS agree. */
+function cubicBezier([x1, y1, x2, y2]: [number, number, number, number]): (
+  x: number
+) => number {
+  const cx = 3 * x1
+  const bx = 3 * (x2 - x1) - cx
+  const ax = 1 - cx - bx
+  const cy = 3 * y1
+  const by = 3 * (y2 - y1) - cy
+  const ay = 1 - cy - by
+  const sampleX = (t: number): number => ((ax * t + bx) * t + cx) * t
+  const sampleY = (t: number): number => ((ay * t + by) * t + cy) * t
+  const slopeX = (t: number): number => (3 * ax * t + 2 * bx) * t + cx
+  return (x: number): number => {
+    let t = x
+    for (let i = 0; i < 6; i++) {
+      const err = sampleX(t) - x
+      const d = slopeX(t)
+      if (Math.abs(err) < 1e-4 || Math.abs(d) < 1e-6) break
+      t -= err / d
+    }
+    return sampleY(clamp(t))
+  }
+}
+
+const revealEase = cubicBezier(REVEAL_BEZIER)
 let running = false
 
 export function prefersReducedMotion(): boolean {
@@ -80,17 +124,18 @@ export function prefersReducedMotion(): boolean {
 }
 
 /** Distance from the origin to the farthest viewport corner. */
-function coverRadius(origin: Point, w: number, h: number): number {
+function coverRadius(x: number, y: number, w: number, h: number): number {
   return Math.max(
-    Math.hypot(origin.x, origin.y),
-    Math.hypot(w - origin.x, origin.y),
-    Math.hypot(origin.x, h - origin.y),
-    Math.hypot(w - origin.x, h - origin.y)
+    Math.hypot(x, y),
+    Math.hypot(w - x, y),
+    Math.hypot(x, h - y),
+    Math.hypot(w - x, h - y)
   )
 }
 
-function growTendril(
-  start: Point,
+function makeTendril(
+  x0: number,
+  y0: number,
   angle: number,
   length: number,
   width: number,
@@ -99,56 +144,100 @@ function growTendril(
   depth: number,
   out: Tendril[]
 ): void {
-  const steps = Math.max(10, Math.round(length / 12))
-  const stepLen = length / steps
-  const curl = (Math.random() - 0.5) * 0.06
-  const wobbleFreq = 0.18 + Math.random() * 0.3
-  const wobbleAmp = 0.05 + Math.random() * 0.07
-  const phase = Math.random() * Math.PI * 2
+  const count = Math.max(8, Math.round(length / STEP_PX)) + 1
+  const spine = new Float32Array(count * 2)
+  const normal = new Float32Array(count * 2)
+  const half = new Float32Array(count)
+  const curl = (Math.random() - 0.5) * 0.05
+  const waveFreq = 0.14 + Math.random() * 0.22
+  const waveAmp = 0.04 + Math.random() * 0.06
+  const wavePhase = Math.random() * Math.PI * 2
+  const step = length / (count - 1)
 
-  const points: Point[] = [{ ...start }]
   let a = angle
-  let { x, y } = start
+  let x = x0
+  let y = y0
+  for (let i = 0; i < count; i++) {
+    if (i > 0) {
+      a += curl + Math.sin(i * waveFreq + wavePhase) * waveAmp
+      x += Math.cos(a) * step
+      y += Math.sin(a) * step
+    }
+    spine[i * 2] = x
+    spine[i * 2 + 1] = y
+    const along = i / (count - 1)
+    // Thick near the root, a slight bulge, then a long thin whip.
+    half[i] =
+      (width / 2) *
+      Math.pow(1 - along, 0.75) *
+      (1 + 0.25 * Math.sin(along * Math.PI))
 
-  for (let i = 1; i <= steps; i++) {
-    a += curl + Math.sin(i * wobbleFreq + phase) * wobbleAmp
-    x += Math.cos(a) * stepLen
-    y += Math.sin(a) * stepLen
-    points.push({ x, y })
-
-    const along = i / steps
-    if (depth < 2 && along > 0.15 && along < 0.75 && Math.random() < 0.09) {
+    const canFork = depth < 2 && along > 0.12 && along < 0.7
+    if (canFork && Math.random() < 0.08) {
       const side = Math.random() < 0.5 ? -1 : 1
-      growTendril(
-        { x, y },
-        a + side * (0.4 + Math.random() * 0.7),
-        length * (0.2 + Math.random() * 0.3) * (1.15 - along),
-        width * (0.35 + Math.random() * 0.2) * (1 - along * 0.6),
+      makeTendril(
+        x,
+        y,
+        a + side * (0.35 + Math.random() * 0.6),
+        length * (0.25 + Math.random() * 0.3) * (1.1 - along),
+        width * (0.3 + Math.random() * 0.2) * (1 - along * 0.5),
         startAt + span * along,
-        span * (0.45 + Math.random() * 0.25),
+        span * (0.5 + Math.random() * 0.25),
         depth + 1,
         out
       )
     }
   }
 
-  out.push({ points, width, startAt, span })
+  for (let i = 0; i < count; i++) {
+    const p = Math.max(0, i - 1)
+    const n = Math.min(count - 1, i + 1)
+    const dx = spine[n * 2] - spine[p * 2]
+    const dy = spine[n * 2 + 1] - spine[p * 2 + 1]
+    const len = Math.hypot(dx, dy) || 1
+    normal[i * 2] = -dy / len
+    normal[i * 2 + 1] = dx / len
+  }
+
+  out.push({
+    spine,
+    normal,
+    half,
+    left: new Float32Array(count * 2 + 2),
+    right: new Float32Array(count * 2 + 2),
+    count,
+    width,
+    startAt,
+    span,
+    whipAmp: 3 + Math.random() * 7,
+    whipFreq: 0.18 + Math.random() * 0.2,
+    whipSpeed: 0.006 + Math.random() * 0.006,
+    phase: Math.random() * Math.PI * 2,
+  })
 }
 
-function buildTendrils(origin: Point, w: number, h: number): Tendril[] {
-  const reach = coverRadius(origin, w, h)
-  const count = w < 640 ? 16 : 26
+function buildTendrils(x: number, y: number, w: number, h: number): Tendril[] {
+  const reach = coverRadius(x, y, w, h)
+  const trunks = w < 640 ? 14 : 22
+  const slice = (Math.PI * 2) / trunks
   const tendrils: Tendril[] = []
 
-  for (let i = 0; i < count; i++) {
-    const angle =
-      (i / count) * Math.PI * 2 +
-      (Math.random() - 0.5) * ((Math.PI * 2) / count)
-    const length = reach * (0.45 + Math.random() * 0.75)
-    const width = 7 + Math.random() * 11
-    const startAt = Math.random() * 0.18
-    const span = 0.55 + Math.random() * 0.3
-    growTendril(origin, angle, length, width, startAt, span, 0, tendrils)
+  for (let i = 0; i < trunks; i++) {
+    const angle = i * slice + (Math.random() - 0.5) * slice * 0.9
+    // Long enough that most tips leave the screen when they slide out.
+    const length = reach * (0.8 + Math.random() * 0.7)
+    const width = 9 + Math.random() * 13
+    makeTendril(
+      x,
+      y,
+      angle,
+      length,
+      width,
+      Math.random() * 0.12,
+      0.62 + Math.random() * 0.26,
+      0,
+      tendrils
+    )
   }
 
   // Thin first so the thick trunks paint on top.
@@ -156,125 +245,166 @@ function buildTendrils(origin: Point, w: number, h: number): Tendril[] {
 }
 
 /**
- * Draws one tendril up to `head` (a fractional index into its points) as a
- * filled, tapering ribbon with a gold rim along one edge.
+ * Draws one tendril between fractional spine indices `tail` and `head`, with
+ * a pointed tip at the head, a pointed end at the tail once it has let go,
+ * and a lateral whip travelling down the body. Returns the tip position.
  */
 function drawTendril(
   ctx: CanvasRenderingContext2D,
   t: Tendril,
-  head: number
-): Point | null {
-  if (head <= 0.01) return null
-  const last = t.points.length - 1
-  const whole = Math.min(Math.floor(head), last)
-  const frac = head - whole
+  tail: number,
+  head: number,
+  time: number
+): { x: number; y: number } | null {
+  const last = t.count - 1
+  head = Math.min(head, last)
+  tail = Math.max(0, tail)
+  if (head - tail < 0.6) return null
 
-  const pts: Point[] = t.points.slice(0, whole + 1)
-  if (whole < last && frac > 0) {
-    const a = t.points[whole]
-    const b = t.points[whole + 1]
-    pts.push({ x: a.x + (b.x - a.x) * frac, y: a.y + (b.y - a.y) * frac })
+  const i0 = Math.floor(tail)
+  const i1 = Math.ceil(head)
+  const tipLen = 5
+  const { spine, normal, half, left, right } = t
+  let n = 0
+
+  for (let i = i0; i <= i1; i++) {
+    // The first and last samples sit exactly on the fractional tail and head.
+    const s = i === i0 ? tail : i === i1 ? head : i
+    const a = Math.min(last, Math.floor(s))
+    const b = Math.min(last, a + 1)
+    const f = s - a
+
+    const sx = spine[a * 2] + (spine[b * 2] - spine[a * 2]) * f
+    const sy = spine[a * 2 + 1] + (spine[b * 2 + 1] - spine[a * 2 + 1]) * f
+    const nx = normal[a * 2]
+    const ny = normal[a * 2 + 1]
+
+    const whip =
+      Math.sin(time * t.whipSpeed - s * t.whipFreq + t.phase) *
+      t.whipAmp *
+      (s / last)
+    const cx = sx + nx * whip
+    const cy = sy + ny * whip
+
+    const taperHead = smoothstep((head - s) / tipLen)
+    const taperTail = tail > 0 ? smoothstep((s - tail) / tipLen) : 1
+    const hw = half[a] * taperHead * taperTail + 0.35
+
+    left[n * 2] = cx + nx * hw
+    left[n * 2 + 1] = cy + ny * hw
+    right[n * 2] = cx - nx * hw
+    right[n * 2 + 1] = cy - ny * hw
+    n++
   }
-  if (pts.length < 2) return null
+  if (n < 2) return null
 
-  const tipLen = 6
-  const left: Point[] = []
-  const right: Point[] = []
-
-  for (let i = 0; i < pts.length; i++) {
-    const prev = pts[Math.max(0, i - 1)]
-    const next = pts[Math.min(pts.length - 1, i + 1)]
-    const dx = next.x - prev.x
-    const dy = next.y - prev.y
-    const len = Math.hypot(dx, dy) || 1
-    const nx = -dy / len
-    const ny = dx / len
-
-    const along = i / last
-    const taper = Math.pow(1 - along, 0.85)
-    const tip = smoothstep((pts.length - 1 - i) / tipLen)
-    const half = (t.width * taper * tip) / 2 + 0.3
-
-    left.push({ x: pts[i].x + nx * half, y: pts[i].y + ny * half })
-    right.push({ x: pts[i].x - nx * half, y: pts[i].y - ny * half })
-  }
-
-  // Body
   ctx.beginPath()
-  ctx.moveTo(left[0].x, left[0].y)
-  for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y)
-  for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y)
+  ctx.moveTo(left[0], left[1])
+  for (let i = 1; i < n; i++) ctx.lineTo(left[i * 2], left[i * 2 + 1])
+  for (let i = n - 1; i >= 0; i--) ctx.lineTo(right[i * 2], right[i * 2 + 1])
   ctx.closePath()
-  ctx.fillStyle = BODY_COLOR
+  ctx.fillStyle = BODY
   ctx.fill()
 
-  // Inner sheen, a slightly lighter core so the body reads as rounded.
-  if (t.width > 6) {
+  if (t.width > 7) {
+    // Glossy highlight a third of the way in from the lit edge.
     ctx.beginPath()
-    ctx.moveTo(pts[0].x, pts[0].y)
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y)
-    ctx.strokeStyle = BODY_SHADE
-    ctx.lineWidth = Math.max(1, t.width * 0.22)
-    ctx.lineCap = "round"
+    for (let i = 0; i < n; i++) {
+      const x = left[i * 2] * 0.7 + right[i * 2] * 0.3
+      const y = left[i * 2 + 1] * 0.7 + right[i * 2 + 1] * 0.3
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.strokeStyle = SHEEN
+    ctx.lineWidth = Math.max(1, t.width * 0.12)
     ctx.stroke()
   }
 
-  // Gold rim on one edge
+  // Thin green rim light along one edge.
   ctx.beginPath()
-  ctx.moveTo(left[0].x, left[0].y)
-  for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y)
-  ctx.strokeStyle = RIM_COLOR
-  ctx.lineWidth = t.width > 8 ? 1.4 : 0.9
+  ctx.moveTo(left[0], left[1])
+  for (let i = 1; i < n; i++) ctx.lineTo(left[i * 2], left[i * 2 + 1])
+  ctx.strokeStyle = RIM
+  ctx.lineWidth = 1
   ctx.stroke()
 
-  return pts[pts.length - 1]
+  return { x: left[(n - 1) * 2], y: left[(n - 1) * 2 + 1] }
 }
 
-function spawnSpark(sparks: Spark[], at: Point, burst = 1): void {
-  for (let i = 0; i < burst; i++) {
-    const angle = Math.random() * Math.PI * 2
-    const speed = 0.6 + Math.random() * 2.4
-    const maxLife = 380 + Math.random() * 420
-    sparks.push({
-      x: at.x,
-      y: at.y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 0.6,
-      life: maxLife,
-      maxLife,
-      size: 0.8 + Math.random() * 1.6,
-    })
-  }
+/** The glowing green front of the reveal circle: a soft halo and a core. */
+function drawFront(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  strength: number
+): void {
+  if (r < 2 || strength <= 0.01) return
+  ctx.globalCompositeOperation = "lighter"
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.strokeStyle = `rgba(30, 255, 100, ${0.12 * strength})`
+  ctx.lineWidth = 26
+  ctx.stroke()
+  ctx.strokeStyle = `rgba(60, 255, 130, ${0.28 * strength})`
+  ctx.lineWidth = 8
+  ctx.stroke()
+  ctx.strokeStyle = `rgba(200, 255, 215, ${0.7 * strength})`
+  ctx.lineWidth = 1.5
+  ctx.stroke()
+  ctx.globalCompositeOperation = "source-over"
 }
 
+function spawnSpark(sparks: Spark[], x: number, y: number): void {
+  if (sparks.length >= MAX_SPARKS) return
+  const angle = Math.random() * Math.PI * 2
+  const speed = 0.8 + Math.random() * 2.6
+  const maxLife = 320 + Math.random() * 380
+  sparks.push({
+    x,
+    y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    life: maxLife,
+    maxLife,
+    size: 0.8 + Math.random() * 1.4,
+  })
+}
+
+/** Green energy streaks with a cheap bloom: a wide faint pass, then a core. */
 function stepSparks(
   ctx: CanvasRenderingContext2D,
   sparks: Spark[],
   dt: number
 ): void {
+  if (sparks.length === 0) return
   const k = dt / 16.67
   ctx.globalCompositeOperation = "lighter"
+  ctx.lineCap = "round"
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i]
     s.life -= dt
     if (s.life <= 0) {
-      sparks.splice(i, 1)
+      sparks[i] = sparks[sparks.length - 1]
+      sparks.pop()
       continue
     }
-    const px = s.x
-    const py = s.y
-    s.vy += 0.05 * k
-    s.vx *= 0.985
+    s.vx *= 0.96
+    s.vy *= 0.96
     s.x += s.vx * k
     s.y += s.vy * k
-    const alpha = clamp(s.life / s.maxLife)
+    const tx = s.x - s.vx * 5
+    const ty = s.y - s.vy * 5
+    const a = s.life / s.maxLife
 
-    ctx.strokeStyle = `rgba(${SPARK_CORE}, ${alpha})`
-    ctx.lineWidth = s.size
-    ctx.lineCap = "round"
     ctx.beginPath()
-    ctx.moveTo(px, py)
+    ctx.moveTo(tx, ty)
     ctx.lineTo(s.x, s.y)
+    ctx.strokeStyle = `rgba(40, 255, 110, ${a * 0.25})`
+    ctx.lineWidth = s.size * 4
+    ctx.stroke()
+    ctx.strokeStyle = `rgba(200, 255, 215, ${a})`
+    ctx.lineWidth = s.size
     ctx.stroke()
   }
   ctx.globalCompositeOperation = "source-over"
@@ -283,12 +413,11 @@ function stepSparks(
 function createCanvas(
   w: number,
   h: number
-): {
-  canvas: HTMLCanvasElement
-  ctx: CanvasRenderingContext2D
-} | null {
+): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
   const canvas = document.createElement("canvas")
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  // Fast-moving shapes don't need full retina resolution, and the fill cost
+  // grows with the square of this.
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
   canvas.width = Math.round(w * dpr)
   canvas.height = Math.round(h * dpr)
   canvas.setAttribute("aria-hidden", "true")
@@ -299,57 +428,22 @@ function createCanvas(
     height: `${h}px`,
     pointerEvents: "none",
     zIndex: "2147483646",
+    contain: "strict",
   } satisfies Partial<CSSStyleDeclaration>)
   const ctx = canvas.getContext("2d")
   if (!ctx) return null
-  ctx.scale(dpr, dpr)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.lineJoin = "round"
   return { canvas, ctx }
 }
 
-/**
- * Keyframes for the organic reveal blob: a polygon whose radius follows
- * `radiusAt(t)` while its edge wobbles with a few slowly drifting sine waves.
- * Every keyframe has the same vertex count so the browser can interpolate.
- */
-function blobKeyframes(
-  origin: Point,
-  radiusAt: (t: number) => number
-): Keyframe[] {
-  const waves = Array.from({ length: 4 }, (_, i) => ({
-    freq: 3 + i * 2 + Math.floor(Math.random() * 3),
-    phase: Math.random() * Math.PI * 2,
-    drift: (Math.random() - 0.5) * 3,
-    amp: 0.09 / (i + 1),
-  }))
-
-  const frames: Keyframe[] = []
-  for (let k = 0; k < BLOB_KEYFRAMES; k++) {
-    const t = k / (BLOB_KEYFRAMES - 1)
-    const r = radiusAt(t)
-    const verts: string[] = []
-    for (let v = 0; v < BLOB_VERTICES; v++) {
-      const theta = (v / BLOB_VERTICES) * Math.PI * 2
-      let n = 0
-      for (const w of waves) {
-        n += Math.sin(theta * w.freq + w.phase + t * w.drift) * w.amp
-      }
-      const rr = Math.max(0, r * (1 + n))
-      const x = origin.x + Math.cos(theta) * rr
-      const y = origin.y + Math.sin(theta) * rr
-      verts.push(`${x.toFixed(1)}px ${y.toFixed(1)}px`)
-    }
-    frames.push({ clipPath: `polygon(${verts.join(", ")})`, offset: t })
-  }
-  return frames
-}
-
-function waitFor(ms: number): Promise<void> {
+function wait(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms))
 }
 
 /**
  * Plays the takeover and applies the theme. Resolves when the animation is
- * done. Concurrent calls while one is running just apply the theme.
+ * done. Calls made while one is running just apply the theme.
  */
 export async function runTakeover({
   origin,
@@ -381,84 +475,61 @@ export async function runTakeover({
   const root = document.documentElement
   const enter = direction === "enter"
   const duration = enter ? ENTER_DURATION : EXIT_DURATION
-  const tendrils = buildTendrils(origin, w, h)
+  // Built before the transition starts, so the first frame has no hitch.
+  const tendrils = buildTendrils(origin.x, origin.y, w, h)
   const sparks: Spark[] = []
-  const reach = coverRadius(origin, w, h) * 1.25
-  const supportsViewTransition =
-    typeof document.startViewTransition === "function"
-
-  // Growth progress of the tendrils (0 = hidden, 1 = fully grown).
-  const growthAt = (t: number): number =>
-    enter
-      ? easeOutCubic(clamp(t / 0.72))
-      : 1 - easeInOutCubic(clamp((t - 0.1) / 0.85))
-  // Body fade at the end of the enter, so the tendrils dissolve into sparks.
-  const fadeAt = (t: number): number =>
-    enter ? 1 - smoothstep((t - 0.72) / 0.28) : 1
+  const reach = coverRadius(origin.x, origin.y, w, h) + 24
+  const useViewTransition = typeof document.startViewTransition === "function"
 
   let raf = 0
   let started = 0
-  let lastFrame = 0
+  let previous = 0
 
   const frame = (now: number): void => {
     if (!started) {
       started = now
-      lastFrame = now
+      previous = now
     }
+    const dt = Math.min(40, now - previous)
+    previous = now
     const t = clamp((now - started) / duration)
-    const dt = Math.min(48, now - lastFrame)
-    lastFrame = now
-    const growth = growthAt(t)
+    // Forward time: exit plays the enter timeline backwards.
+    const u = enter ? t : 1 - t
+    const grow = easeOutQuart(clamp(u / GROW_END))
+    const release = easeInCubic(
+      clamp((u - RELEASE_START) / (1 - RELEASE_START))
+    )
 
     ctx.clearRect(0, 0, w, h)
-    ctx.globalAlpha = fadeAt(t)
-    for (const tendril of tendrils) {
-      const local = clamp((growth - tendril.startAt) / tendril.span)
-      const head = local * (tendril.points.length - 1)
-      const tip = drawTendril(ctx, tendril, head)
-      if (
-        tip &&
-        enter &&
-        local < 1 &&
-        tendril.width > 7 &&
-        Math.random() < 0.3
-      ) {
-        spawnSpark(sparks, tip)
-      }
-    }
-    ctx.globalAlpha = 1
 
-    if (enter && t > 0.7 && t < 0.8 && sparks.length < 160) {
-      for (const tendril of tendrils) {
-        if (tendril.width > 12 && Math.random() < 0.25) {
-          const p = tendril.points[Math.floor(tendril.points.length * 0.4)]
-          spawnSpark(sparks, p, 2)
-        }
+    if (useViewTransition) {
+      const p = clamp((u - REVEAL_START) / (REVEAL_END - REVEAL_START))
+      const strength = Math.sin(Math.PI * p)
+      drawFront(ctx, origin.x, origin.y, reach * revealEase(p), strength)
+    }
+
+    for (const tendril of tendrils) {
+      const local = clamp((grow - tendril.startAt) / tendril.span)
+      const last = tendril.count - 1
+      const tip = drawTendril(ctx, tendril, release * last, local * last, now)
+      const growing = enter && local < 1 && tendril.width > 10
+      if (tip && growing && Math.random() < 0.35) {
+        spawnSpark(sparks, tip.x, tip.y)
       }
     }
     stepSparks(ctx, sparks, dt)
 
-    // Fallback path: no view transition, so swap the theme mid-way.
-    if (!supportsViewTransition && t >= 0.45) apply()
+    // No view transitions: swap the theme once the screen is mostly covered.
+    if (!useViewTransition && t >= 0.4) apply()
 
-    if (t < 1 || sparks.length > 0) {
-      raf = requestAnimationFrame(frame)
-    }
-  }
-
-  const cleanup = (): void => {
-    cancelAnimationFrame(raf)
-    canvas.remove()
-    delete root.dataset.doomTransition
-    running = false
+    if (t < 1 || sparks.length > 0) raf = requestAnimationFrame(frame)
   }
 
   try {
-    if (!supportsViewTransition) {
+    if (!useViewTransition) {
       document.body.appendChild(canvas)
       raf = requestAnimationFrame(frame)
-      await waitFor(duration + 900)
-      apply()
+      await wait(duration + 700)
       return
     }
 
@@ -466,38 +537,57 @@ export async function runTakeover({
     root.dataset.doomTransition = direction
     document.body.appendChild(canvas)
 
-    const transition = document.startViewTransition(() => {
-      apply()
-    })
-
+    const transition = document.startViewTransition(apply)
     await transition.ready
     raf = requestAnimationFrame(frame)
 
-    const blob = enter
-      ? blobKeyframes(origin, (t) => reach * easeInOutCubic(t))
-      : blobKeyframes(origin, (t) => reach * (1 - easeInOutCubic(t)))
+    const at = `${origin.x.toFixed(1)}px ${origin.y.toFixed(1)}px`
+    const closed = `circle(0px at ${at})`
+    const open = `circle(${reach.toFixed(0)}px at ${at})`
+    const revealLength = (REVEAL_END - REVEAL_START) * duration
+    const easing = `cubic-bezier(${REVEAL_BEZIER.join(", ")})`
 
-    root.animate(blob, {
-      duration: enter ? duration * 0.82 : duration * 0.9,
-      delay: enter ? duration * 0.1 : 0,
-      easing: "linear",
-      fill: "both",
-      pseudoElement: enter
-        ? "::view-transition-new(root)"
-        : "::view-transition-old(root)",
-    })
+    if (enter) {
+      root.animate(
+        { clipPath: [closed, open] },
+        {
+          duration: revealLength,
+          delay: REVEAL_START * duration,
+          easing,
+          fill: "both",
+          pseudoElement: "::view-transition-new(root)",
+        }
+      )
+    } else {
+      // Mirror of the enter reveal, on the doomsday snapshot that sits on top.
+      // Reversing the bezier keeps the front in step with the canvas ring.
+      const [x1, y1, x2, y2] = REVEAL_BEZIER
+      root.animate(
+        { clipPath: [open, closed] },
+        {
+          duration: revealLength,
+          delay: (1 - REVEAL_END) * duration,
+          easing: `cubic-bezier(${1 - x2}, ${1 - y2}, ${1 - x1}, ${1 - y1})`,
+          fill: "both",
+          pseudoElement: "::view-transition-old(root)",
+        }
+      )
+    }
 
-    // Keeps the transition alive until the tendrils have finished.
+    // Keeps the transition alive until the tendrils have left the screen.
     root.animate([{ opacity: 1 }, { opacity: 1 }], {
-      duration: duration + 250,
+      duration: duration + 120,
       pseudoElement: `::view-transition-new(${TENDRIL_LAYER_NAME})`,
     })
 
     await transition.finished
   } catch {
     // A skipped or failed transition still has to land on the new theme.
-    apply()
   } finally {
-    cleanup()
+    apply()
+    cancelAnimationFrame(raf)
+    canvas.remove()
+    delete root.dataset.doomTransition
+    running = false
   }
 }

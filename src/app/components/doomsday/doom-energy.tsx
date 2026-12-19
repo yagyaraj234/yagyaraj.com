@@ -13,28 +13,28 @@ interface Particle {
   life: number
   maxLife: number
   size: number
-  /** Embers drift up and sway; sparks fall with gravity. */
-  ember: boolean
-  sway: number
+  /** Flames rise and flicker off the floor; streaks fly off the cursor. */
+  flame: boolean
+  seed: number
 }
 
-const MAX_PARTICLES = 240
-const EMBER_INTERVAL_MS = 140
+const MAX_PARTICLES = 220
+const FLAME_INTERVAL_MS = 90
 
 /**
- * Gold sparks for doomsday mode: they trail the cursor (or finger) and a few
- * embers drift up from the bottom of the screen. Renders nothing outside
- * doomsday mode or when the visitor prefers reduced motion.
+ * Green energy for doomsday mode: glowing streaks fly off the cursor (or
+ * finger), and small flames flicker up from the rune floor at the bottom of
+ * the screen. Renders nothing outside doomsday mode or under reduced motion.
  */
-export function GoldSparks() {
+export function DoomEnergy() {
   const { resolvedTheme } = useTheme()
   const reduceMotion = useReducedMotion()
 
   if (resolvedTheme !== DOOMSDAY_THEME || reduceMotion) return null
-  return <SparkCanvas />
+  return <EnergyCanvas />
 }
 
-function SparkCanvas() {
+function EnergyCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -47,11 +47,11 @@ function SparkCanvas() {
     let height = 0
     let raf = 0
     let last = 0
-    let emberClock = 0
+    let flameClock = 0
     let pointer: { x: number; y: number } | null = null
 
     const resize = (): void => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       width = window.innerWidth
       height = window.innerHeight
       canvas.width = Math.round(width * dpr)
@@ -62,42 +62,47 @@ function SparkCanvas() {
     }
 
     const add = (p: Particle): void => {
-      if (particles.length >= MAX_PARTICLES) particles.shift()
+      if (particles.length >= MAX_PARTICLES) return
       particles.push(p)
     }
 
-    const emitSparks = (x: number, y: number, dx: number, dy: number): void => {
-      const count = Math.min(4, 1 + Math.floor(Math.hypot(dx, dy) / 10))
+    const emitStreaks = (
+      x: number,
+      y: number,
+      dx: number,
+      dy: number
+    ): void => {
+      const count = Math.min(3, 1 + Math.floor(Math.hypot(dx, dy) / 14))
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2
-        const speed = 0.4 + Math.random() * 1.8
-        const maxLife = 450 + Math.random() * 550
+        const speed = 0.6 + Math.random() * 2.2
+        const maxLife = 380 + Math.random() * 420
         add({
-          x: x + (Math.random() - 0.5) * 4,
-          y: y + (Math.random() - 0.5) * 4,
-          vx: Math.cos(angle) * speed - dx * 0.04,
-          vy: Math.sin(angle) * speed - dy * 0.04 - 0.8,
+          x,
+          y,
+          vx: Math.cos(angle) * speed - dx * 0.05,
+          vy: Math.sin(angle) * speed - dy * 0.05,
           life: maxLife,
           maxLife,
-          size: 0.6 + Math.random() * 1.4,
-          ember: false,
-          sway: 0,
+          size: 0.7 + Math.random() * 1.3,
+          flame: false,
+          seed: Math.random() * 100,
         })
       }
     }
 
-    const emitEmber = (): void => {
-      const maxLife = 3500 + Math.random() * 3000
+    const emitFlame = (): void => {
+      const maxLife = 700 + Math.random() * 900
       add({
         x: Math.random() * width,
-        y: height + 8,
-        vx: 0,
-        vy: -(0.25 + Math.random() * 0.45),
+        y: height * (0.78 + Math.random() * 0.22),
+        vx: (Math.random() - 0.5) * 0.15,
+        vy: -(0.25 + Math.random() * 0.55),
         life: maxLife,
         maxLife,
         size: 0.8 + Math.random() * 1.6,
-        ember: true,
-        sway: Math.random() * Math.PI * 2,
+        flame: true,
+        seed: Math.random() * 100,
       })
     }
 
@@ -106,12 +111,12 @@ function SparkCanvas() {
       const dx = pointer ? x - pointer.x : 0
       const dy = pointer ? y - pointer.y : 0
       pointer = { x, y }
-      emitSparks(x, y, dx, dy)
+      emitStreaks(x, y, dx, dy)
     }
 
     const onPointerDown = (event: PointerEvent): void => {
       pointer = { x: event.clientX, y: event.clientY }
-      for (let i = 0; i < 4; i++) emitSparks(event.clientX, event.clientY, 0, 0)
+      for (let i = 0; i < 5; i++) emitStreaks(pointer.x, pointer.y, 0, 0)
     }
 
     const onPointerLeave = (): void => {
@@ -119,14 +124,14 @@ function SparkCanvas() {
     }
 
     const frame = (now: number): void => {
-      const dt = last ? Math.min(48, now - last) : 16.67
+      const dt = last ? Math.min(40, now - last) : 16.67
       last = now
       const k = dt / 16.67
 
-      emberClock += dt
-      if (emberClock > EMBER_INTERVAL_MS) {
-        emberClock = 0
-        emitEmber()
+      flameClock += dt
+      while (flameClock > FLAME_INTERVAL_MS) {
+        flameClock -= FLAME_INTERVAL_MS
+        emitFlame()
       }
 
       ctx.clearRect(0, 0, width, height)
@@ -136,41 +141,41 @@ function SparkCanvas() {
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i]
         p.life -= dt
-        if (p.life <= 0 || p.y < -20) {
-          particles.splice(i, 1)
+        if (p.life <= 0) {
+          particles[i] = particles[particles.length - 1]
+          particles.pop()
           continue
         }
 
-        const px = p.x
-        const py = p.y
-        if (p.ember) {
-          p.sway += 0.02 * k
-          p.x += Math.sin(p.sway) * 0.3 * k
+        if (p.flame) {
+          p.x += (p.vx + Math.sin(now / 240 + p.seed) * 0.2) * k
           p.y += p.vy * k
         } else {
-          p.vy += 0.045 * k
-          p.vx *= 0.98
+          p.vx *= 0.955
+          p.vy *= 0.955
           p.x += p.vx * k
           p.y += p.vy * k
         }
 
         const fade = p.life / p.maxLife
-        const flicker = p.ember ? 0.55 + Math.sin(now / 90 + p.sway) * 0.25 : 1
-        const alpha = Math.max(0, Math.min(1, fade * flicker))
+        const flicker = p.flame
+          ? 0.55 + 0.45 * Math.sin(now / 55 + p.seed * 7)
+          : 1
+        const a = Math.max(0, fade * flicker)
+        const trail = p.flame ? 6 + p.size * 3 : 5
+        const tx = p.flame ? p.x : p.x - p.vx * trail
+        const ty = p.flame ? p.y + trail : p.y - p.vy * trail
 
-        if (p.ember) {
-          ctx.fillStyle = `rgba(232, 190, 76, ${alpha * 0.6})`
-          ctx.beginPath()
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
-          ctx.fill()
-        } else {
-          ctx.strokeStyle = `rgba(255, 220, 120, ${alpha})`
-          ctx.lineWidth = p.size
-          ctx.beginPath()
-          ctx.moveTo(px, py)
-          ctx.lineTo(p.x, p.y)
-          ctx.stroke()
-        }
+        // Bloom pass, then a bright core.
+        ctx.beginPath()
+        ctx.moveTo(tx, ty)
+        ctx.lineTo(p.x, p.y)
+        ctx.strokeStyle = `rgba(30, 255, 100, ${a * 0.22})`
+        ctx.lineWidth = p.size * 5
+        ctx.stroke()
+        ctx.strokeStyle = `rgba(190, 255, 205, ${a * 0.9})`
+        ctx.lineWidth = p.size
+        ctx.stroke()
       }
 
       ctx.globalCompositeOperation = "source-over"
@@ -213,7 +218,7 @@ function SparkCanvas() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-40"
+      className="pointer-events-none fixed inset-0 z-40 [contain:strict]"
     />
   )
 }

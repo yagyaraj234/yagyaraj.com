@@ -70,7 +70,7 @@ export default function DoomsdayToggle() {
       onClick={toggle}
       className={cn(
         "grid size-8 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-white hover:text-zinc-900 hover:shadow-sm disabled:cursor-wait dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white",
-        "doom:text-[#e8be4c]! doom:hover:bg-[#1a2a1f]! doom:hover:text-[#ffd97a]!"
+        "doom:text-[#39e46f]! doom:hover:bg-[#0f1d14]! doom:hover:text-[#8dffb0]!"
       )}
     >
       <Crown

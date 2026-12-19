@@ -16,7 +16,8 @@ import { NuqsAdapter } from "nuqs/adapters/next/app"
 import localFont from "next/font/local"
 import UmamiAnalytics from "./components/analytics/umami"
 import { Navbar } from "./components/navbar"
-import { GoldSparks } from "./components/doomsday/gold-sparks"
+import { DoomEnergy } from "./components/doomsday/doom-energy"
+import { RuneFloor } from "./components/doomsday/rune-floor"
 import { THEMES } from "./components/doomsday/theme"
 
 // Font settings
@@ -217,7 +218,8 @@ export default function RootLayout({
                 {children}
                 <Footer />
               </div>
-              <GoldSparks />
+              <RuneFloor />
+              <DoomEnergy />
             </NuqsAdapter>
           </ThemeProvider>
           <Analytics />

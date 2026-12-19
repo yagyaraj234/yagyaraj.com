@@ -51,7 +51,7 @@ export function SectionHeader({ title, href, action, id }: SectionHeaderProps) {
         {href ? (
           <Link
             href={href}
-            className="group doom:hover:text-(--doom-gold)! inline-flex w-fit items-center gap-1 text-2xl font-semibold tracking-tight text-zinc-900 transition-colors hover:text-[#1D6FA4] dark:text-zinc-100 dark:hover:text-[#5BA8D6]"
+            className="group doom:hover:text-(--doom-accent)! inline-flex w-fit items-center gap-1 text-2xl font-semibold tracking-tight text-zinc-900 transition-colors hover:text-[#1D6FA4] dark:text-zinc-100 dark:hover:text-[#5BA8D6]"
           >
             <span id={id}>{title}</span>
             <ArrowUpRight className="size-3.5 translate-y-px text-neutral-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
