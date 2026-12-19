@@ -1,97 +1,18 @@
 import type { Metadata } from "next"
 import "./globals.css"
-import {
-  Shantell_Sans,
-  Geist,
-  Instrument_Serif,
-  DM_Mono,
-} from "next/font/google"
+import { Geist } from "next/font/google"
 import { cn } from "@/lib/utils"
 import { ThemeProvider } from "@/app/components/theme-provider"
-import { ReactLenis } from "lenis/react"
 import { Analytics } from "@vercel/analytics/next"
 import Footer from "@/app/components/footer"
 import { USER } from "@/data/user.data"
-import { NuqsAdapter } from "nuqs/adapters/next/app"
-import localFont from "next/font/local"
 import UmamiAnalytics from "./components/analytics/umami"
 import { Navbar } from "./components/navbar"
 
-// Font settings
-
-const handwriting = Shantell_Sans({
-  weight: ["500"],
-  variable: "--font-handwriting",
+const geist = Geist({
   subsets: ["latin"],
-  display: "swap",
-  preload: false,
-})
-const giest = Geist({
-  subsets: ["latin"],
-  display: "swap",
-  preload: false,
-})
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
-  display: "swap",
-})
-
-const dmMono = DM_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  style: ["normal", "italic"],
-  variable: "--font-dm-mono",
-  display: "swap",
-})
-
-const sans = localFont({
-  src: [
-    {
-      path: "./fonts/sans/regular.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "./fonts/sans/regular-italic.woff2",
-      weight: "400",
-      style: "italic",
-    },
-    {
-      path: "./fonts/sans/bold.woff2",
-      weight: "700",
-      style: "normal",
-    },
-    {
-      path: "./fonts/sans/medium.woff2",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "./fonts/sans/semibold.woff2",
-      weight: "600",
-      style: "normal",
-    },
-  ],
   variable: "--font-sans",
   display: "swap",
-  preload: false,
-})
-
-const serif = localFont({
-  src: [
-    {
-      path: "./fonts/pp-editorial-new/regular.woff2",
-      weight: "400",
-      style: "normal",
-    },
-  ],
-  variable: "--font-serif",
-  display: "swap",
-  preload: false,
 })
 
 // Page metadata
@@ -151,74 +72,60 @@ export default function RootLayout({
         <meta name="theme-color" content="#0f172a" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
-      <ReactLenis root>
-        <body
-          className={cn(
-            handwriting.variable,
-            serif.variable,
-            sans.variable,
-            giest.className,
-            instrumentSerif.variable,
-            dmMono.variable,
-            "scrollbar-thin scrollbar-none relative min-h-screen overflow-x-hidden overflow-y-auto bg-white tracking-wide text-black antialiased selection:bg-zinc-700 selection:text-white dark:bg-[#111010] dark:text-white dark:selection:bg-zinc-700"
-          )}
-          suppressHydrationWarning
+      <body
+        className={cn(
+          geist.variable,
+          "min-h-screen bg-(--background) font-sans text-[15px] leading-relaxed text-(--color-text-primary) antialiased selection:bg-zinc-700 selection:text-white"
+        )}
+        suppressHydrationWarning
+      >
+        <UmamiAnalytics />
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-(--background) focus:px-3 focus:py-2 focus:text-sm"
         >
-          <UmamiAnalytics />
-          <a
-            href="#content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:text-black focus:shadow-md focus:ring-2 focus:ring-[#1D6FA4] dark:focus:bg-zinc-900 dark:focus:text-white"
-          >
-            Skip to content
-          </a>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="light"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <NuqsAdapter>
-              <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                  __html: JSON.stringify({
-                    "@context": "https://schema.org",
-                    "@type": "WebSite",
-                    name: `${USER.displayName} Portfolio`,
-                    url: USER.website,
-                    description: USER.bio,
-                    author: {
-                      "@type": "Person",
-                      name: `${USER.firstName} ${USER.lastName}`,
-                      url: USER.website,
-                      jobTitle: USER.jobTitle,
-                      image: `${USER.website}${USER.avatar}`,
-                      sameAs: [
-                        `https://github.com/${USER.username}`,
-                        `https://linkedin.com/in/${USER.username}`,
-                        `https://x.com/${USER.xHandle ?? USER.username}`,
-                      ],
-                    },
-                    dateCreated: USER.dateCreated,
-                    dateModified: USER.lastUpdated,
-                    potentialAction: {
-                      "@type": "SearchAction",
-                      target: `${USER.website}/blog?q={search_term_string}`,
-                      "query-input": "required name=search_term_string",
-                    },
-                  }),
-                }}
-              />
-              <div className="page-frame relative mx-auto flex min-h-screen max-w-3xl flex-1 flex-col px-4 sm:px-6 lg:px-0">
-                <Navbar />
-                {children}
-                <Footer />
-              </div>
-            </NuqsAdapter>
-          </ThemeProvider>
-          <Analytics />
-        </body>
-      </ReactLenis>
+          Skip to content
+        </a>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                name: `${USER.displayName} Portfolio`,
+                url: USER.website,
+                description: USER.bio,
+                author: {
+                  "@type": "Person",
+                  name: `${USER.firstName} ${USER.lastName}`,
+                  url: USER.website,
+                  jobTitle: USER.jobTitle,
+                  image: `${USER.website}${USER.avatar}`,
+                  sameAs: [
+                    `https://github.com/${USER.username}`,
+                    `https://linkedin.com/in/${USER.username}`,
+                    `https://x.com/${USER.xHandle ?? USER.username}`,
+                  ],
+                },
+                dateCreated: USER.dateCreated,
+                dateModified: USER.lastUpdated,
+              }),
+            }}
+          />
+          <div className="mx-auto w-full max-w-xl px-5">
+            <Navbar />
+            {children}
+            <Footer />
+          </div>
+        </ThemeProvider>
+        <Analytics />
+      </body>
     </html>
   )
 }

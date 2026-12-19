@@ -10,7 +10,7 @@ export default function ThemeButton() {
       aria-label="Switch color theme"
       title="Switch color theme"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      className="grid size-8 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-white hover:text-zinc-900 hover:shadow-sm dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+      className="-m-2 grid size-8 place-items-center text-(--color-text-secondary) hover:text-(--color-text-primary)"
     >
       <SunIcon aria-hidden="true" className="hidden size-3.5 dark:block" />
       <MoonIcon aria-hidden="true" className="size-3.5 dark:hidden" />
