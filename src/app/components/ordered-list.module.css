@@ -1,4 +1,5 @@
 .wrapper {
+  margin: 1.25rem 0;
   list-style: none;
   counter-reset: counts 0;
 }
@@ -16,7 +17,7 @@
 .item::before {
   content: counter(counts) ". ";
   padding-right: 12px;
-  color: var(--colors-gray10);
+  color: var(--color-text-secondary);
   width: 26px;
   font-weight: 500;
   flex-shrink: 0;

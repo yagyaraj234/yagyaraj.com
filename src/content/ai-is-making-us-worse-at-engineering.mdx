@@ -1,0 +1,124 @@
+export const metadata = {
+  title: "AI Is Making Us Worse at Engineering",
+  author: "Yagyaraj Lodhi",
+  date: "2026-08-17",
+  lastUpdated: "2026-08-17",
+  tags: ["ai", "ai-agents", "engineering", "career", "learning"],
+  ogImage:
+    "https://yagyaraj.com/post/ai-is-making-us-worse-at-engineering/og.webp",
+  summary:
+    "I burned 10 billion tokens in 28 days and shipped code I don't understand. AI isn't bad, but the way we use it can make us worse engineers. Here's what I lost, what I got better at, and how to use agents without outsourcing the understanding.",
+}
+
+in last 28 days i burned **10 billion tokens** worth **$7,775**.
+
+this is straight from usage tracking, not a subscription bill. meaning this is what i actually burned, not what i paid a flat fee for.
+
+**i'm not saying AI is bad. i'm saying the way we use it can make us worse engineers.**
+
+i shipped what would look like millions of lines across a few projects. i don't understand most of it.
+
+for a while, i thought that's exactly what AI was supposed to do.
+
+but lately i've been wondering what i'm losing in exchange for all that **speed.**
+
+because ai did not remove engineering work.
+
+it removed a lot of the friction that used to force me to get good at engineering.
+
+i burned around **543 million tokens building something that already had a $29 lifetime license.**
+
+i was using a teleprompter app that was free at first, then the developer decided to put some features behind a $29 upgrade.
+
+my first thought was: i can build this myself. so i did.
+
+i fully vibe-coded a custom **macOS teleprompter app** from scratch. polished it. added the things i wanted.
+
+then i realised that if i wanted to distribute it properly, i'd need Apple's **$99/year** Developer Program membership. more than 3x the original price of the app's lifetime licence.
+
+i just saw a **small paywall** and immediately treated it like a product problem worth solving.
+
+that's one way ai changes your brain a little.
+
+it makes building feel so cheap that you stop asking whether something should be built at all.
+
+then there's the bigger problem: **understanding what the agent did.**
+
+recently, i was comparing **Next.js and TanStack Start** for a dev server running inside a container.
+
+i asked an agent to benchmark them.
+
+it created the setup, ran the tests, collected metrics, generated charts, and built a comparison table.
+
+then my manager asked me a few questions about the numbers in the doc.
+
+- what is peak RSS?
+- what does 50 VUs mean?
+
+i couldn't explain them because i hadn't actually done the work. i was just prompting the agent.
+
+i had to go back through my agent session to understand the analysis i was supposed to explain.
+
+that's when it hit me.
+
+**the result looked like my work, but i couldn't defend the work behind it.**
+
+i was just a proxy between the agent and my manager, presenting work i couldn't explain.
+
+the same thing happens with agent written **code comments.**
+
+agents can write beautiful comments explaining exactly what a piece of code does.
+
+you can read those comments and understand the code.
+
+but 2 months later, if someone asks: why does this piece of code do this? why did you implement it this way?
+
+and i have to go to the file and read the comment out loud, that means i didn't really own or understand that code.
+
+comments are useful for other engineers.
+
+but the engineer who wrote the code should understand what's happening well enough to explain it without reading the explanation.
+
+**if i can't explain my own code without the agent's comments, i've outsourced the understanding too.**
+
+and this applies to fundamentals.
+
+a friend of mine was interviewing for a design engineer role with around 1.5 years of experience.
+
+during the interview, the interviewer asked him to center a div and align it to the bottom using vanilla CSS.
+
+a simple CSS problem. he couldn't solve it in one shot.
+
+it took him around **5-6 attempts** to properly align the div.
+
+not because the question was difficult, but because something that should have been muscle memory had become a trial-and-error exercise.
+
+you used to write `display: flex`, forget which axis was which, try `align-items` vs `justify-content`, get it wrong, fix it, and then do it again.
+
+eventually, it became intuitive.
+
+repetition creates intuition.
+
+**AI removes that loop. you don't struggle, you don't remember, you just ask.**
+
+great for shipping. dangerous for learning.
+
+## things i actually got better at
+
+- **writing specs** - i got better at turning "build this" into clear constraints, edge cases, and a definition of done before the agent starts.
+- **breaking down problems** - instead of asking the agent to solve the whole thing, i split it into smaller pieces so i can review and understand each decision.
+- **judgment** - building got cheap, so i got better at asking if something is actually worth building before spending hours on it.
+- **asking better questions** - vague prompts give vague output. i started asking why, what it assumed, what could break, and what it would do differently.
+- **catching fake understanding** - i can tell more quickly when i'm reading an explanation versus when i actually understand the thing well enough to explain it myself.
+
+**our goal shouldn't be to use less AI.**
+
+the goal should be to use AI without outsourcing the parts of engineering that make you an engineer.
+
+because if the agent is doing the thinking, the building, the debugging, and the learning...
+
+**i want ai to make me faster without making me dependent on it.**
+
+use the agent. let it do the boring work. but understand what it built, question its decisions, and own the result.
+
+**build faster. understand deeper. own the code.**

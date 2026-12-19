@@ -144,44 +144,28 @@ export function ScrollGroup({
   )
 }
 
-// Replace useScrollGroupState with this
 export function useScrollGroupState<T>(key?: string) {
   const ctx = useScrollGroupContext()
   if (!ctx) {
     throw new Error("useScrollGroupState must be used within a ScrollGroup")
   }
 
-  let state = ctx.state as any
-  if (key) {
-    state = state[key]
-  }
+  const state = key ? (ctx.state as Record<string, T>)[key] : (ctx.state as T)
 
   return [
-    state as T,
+    state,
     (cb: T | ((draft: T) => T | void)) => {
-      if (typeof cb === "function") {
-        ctx.setState((s: unknown) => {
-          const current = s as any
-          if (key) {
-            const slice = current[key]
-            const updated = (cb as Function)(slice)
-            return {
-              ...current,
-              [key]: updated !== undefined ? updated : slice,
-            }
-          }
-          const updated = (cb as Function)(current)
-          return updated !== undefined ? updated : { ...current }
-        })
-      } else {
-        ctx.setState((s: unknown) => {
-          const current = s as any
-          if (key) {
-            return { ...current, [key]: cb }
-          }
-          return cb
-        })
-      }
+      ctx.setState((s: unknown) => {
+        const current = s as Record<string, T>
+        if (typeof cb !== "function")
+          return key ? { ...current, [key]: cb } : cb
+        const value = key ? current[key] : (s as T)
+        const updated = (cb as (draft: T) => T | void)(value)
+        if (key) {
+          return { ...current, [key]: updated !== undefined ? updated : value }
+        }
+        return updated !== undefined ? updated : { ...current }
+      })
     },
   ] as const
 }

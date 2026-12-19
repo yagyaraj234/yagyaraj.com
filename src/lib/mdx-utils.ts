@@ -2,6 +2,8 @@ import fs from "fs"
 import path from "path"
 import matter from "gray-matter"
 
+const CONTENT_DIR = path.join(process.cwd(), "src/content")
+
 export interface PostMetadata {
   title: string
   author?: string
@@ -14,8 +16,10 @@ export interface PostMetadata {
 }
 
 export function getPostMetadata(slug: string): PostMetadata | null {
+  if (slug !== path.basename(slug)) return null
+
   try {
-    const filePath = path.join(process.cwd(), "src/content", `${slug}.mdx`)
+    const filePath = path.join(CONTENT_DIR, `${slug}.mdx`)
     const fileContents = fs.readFileSync(filePath, "utf8")
 
     // First try to extract metadata from JavaScript export
@@ -58,7 +62,7 @@ export function getPostMetadata(slug: string): PostMetadata | null {
         }
 
         return metadata
-      } catch (jsError) {
+      } catch {
         console.warn(
           `Failed to parse JS metadata for ${slug}, falling back to gray-matter`
         )
@@ -83,21 +87,19 @@ export function getPostMetadata(slug: string): PostMetadata | null {
   }
 }
 
-export function getAllPostsMetadata(): PostMetadata[] {
-  const contentDir = path.join(process.cwd(), "src/content")
-  const files = fs.readdirSync(contentDir)
-
-  return files
+export function getAllPostSlugs(): string[] {
+  return fs
+    .readdirSync(CONTENT_DIR)
     .filter((file) => file.endsWith(".mdx"))
-    .map((file) => {
-      const slug = file.replace(".mdx", "")
-      return getPostMetadata(slug)
-    })
+    .map((file) => path.basename(file, ".mdx"))
+}
+
+export function getAllPostsMetadata(): PostMetadata[] {
+  return getAllPostSlugs()
+    .map(getPostMetadata)
     .filter((metadata): metadata is PostMetadata => metadata !== null)
-    .sort((a, b) => {
-      if (a.date && b.date) {
-        return new Date(b.date).getTime() - new Date(a.date).getTime()
-      }
-      return 0
-    })
+    .sort(
+      (a, b) =>
+        (b.date ? Date.parse(b.date) : 0) - (a.date ? Date.parse(a.date) : 0)
+    )
 }

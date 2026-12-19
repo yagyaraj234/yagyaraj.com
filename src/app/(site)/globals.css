@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: var(--font-sans);
+}
+
+@layer base {
+  /* Tailwind v4 defaults borders to currentcolor; keep them subtle. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+  }
+
+  :root {
+    --background: #ffffff;
+    --color-bg-secondary: #f6f6f5;
+    --color-border: rgba(0, 0, 0, 0.1);
+    --color-text-primary: #111111;
+    --color-text-secondary: #6b6b67;
+  }
+
+  .dark {
+    --background: #111010;
+    --color-bg-secondary: #1a1a18;
+    --color-border: rgba(255, 255, 255, 0.12);
+    --color-text-primary: #ededeb;
+    --color-text-secondary: #8a8a84;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+/* Plain underlined link used across every page */
+.link {
+  text-decoration: underline;
+  text-decoration-color: var(--color-text-secondary);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+.inline-code:not(pre > code) {
+  @apply rounded bg-(--color-bg-secondary) px-1 py-0.5 text-[13px];
+}
+
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+.shiki span[style] {
+  color: var(--shiki-light);
+}
+
+.dark .shiki span[style] {
+  color: var(--shiki-dark);
+}
