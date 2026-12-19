@@ -1,0 +1,140 @@
+export const metadata = {
+  title: "Adaptive Loading: Serve Low-End Devices and Slow Networks Better",
+  author: "Yagyaraj Lodhi",
+  date: "2026-06-21",
+  lastUpdated: "2026-06-21",
+  tags: [
+    "web-performance",
+    "adaptive-loading",
+    "react",
+    "nextjs",
+    "client-hints",
+  ],
+  ogImage: "https://yagyaraj.com/post/adaptive-loading/og.webp",
+  summary:
+    "Adaptive loading detects a user's network, memory, CPU and data saver setting and adjusts what your app loads. Learn what to adapt, client hints, and how to do it in React and Next.js with react-adaptive-hooks.",
+}
+
+A user on a low-end device with slow internet gets the same app as someone on a powerful machine with fibre. Adaptive loading is how you make sure both experiences actually work.
+
+## What is adaptive loading?
+
+Adaptive loading is a technique where your app detects the user's network and device configuration (RAM, cores, whether data saver is on etc.) and uses those to adjust what it loads on the user's device.
+
+Not everyone has a phone with a good processor and a 5G network.
+
+A lot of users have mid range phones, limited data plans or slower networks.
+
+Adaptive loading helps you serve those users a lighter, better experience without shipping two separate apps.
+
+Addy Osmani from Google and Nate Schloss from Facebook talked about this at the 2019 Chrome Dev Summit. They introduced the term "**adaptive loading**" as a solution for delivering pages and components that work across a wider range of device constraints.
+
+Check it out here: [Adaptive Loading Talk](https://www.youtube.com/watch?v=puUPpVrIRkc).
+
+## What can we actually adapt?
+
+- **Slow network?** Serve lower quality images. Don't autoplay videos.
+- **Limited CPU?** Skip heavy animations. Block libraries like Framer Motion if they're not actually being used.
+- **Network improves?** Bump up image or video quality progressively.
+- **Data saver on?** Treat it like a slow connection even if the signal is strong.
+- **Low memory?** Skip large JS bundles. Render a lighter version of the component.
+
+<video
+  controls
+  muted
+  playsInline
+  width="720"
+  poster="/post/adaptive-loading/youtube-low-quality-thumbnails.webp"
+>
+  <source
+    src="/post/adaptive-loading/youtube-low-quality-thumbnails.mp4"
+    type="video/mp4"
+  />
+  Sorry, your browser doesn't support embedded videos.
+</video>
+
+Maybe you have already noticed this on **YouTube**: when you are on a slow network, the YouTube feed shows low quality thumbnails.
+
+## How to implement
+
+**1. Optimize media for slow networks**
+
+Serve compressed images and skip autoplay on slow connections. Your users on 2G don't need a 2MB hero image, they need the page to load.
+
+**2. Defer non-critical JavaScript on slow CPUs**
+
+Don't load interactive scripts on devices that can't handle them. If a component is heavy, skip it for low-end devices and render a static fallback instead.
+
+**3. Adjust animation frame rates**
+
+High frame rate animations are expensive. On low-end devices, lower the frame rate or skip the animation entirely. Most users don't care about the animation, they will just notice the page feels fast.
+
+**4. Skip heavy third-party scripts**
+
+Third-party scripts are one of the biggest performance killers. On slower devices, block non-essential ones: analytics, chat widgets, whatever isn't core to the experience.
+
+**5. Use client hints**
+
+Client hints are HTTP request headers that tell your server about the user's device, network, and preferences before the page even loads. The server can then decide which version of a resource to send.
+
+![Client hint headers: what the browser tells your server](/post/adaptive-loading/client-hints.webp)
+
+This is different from client-side detection. It happens at the network level, so you can make decisions on the server before a single byte of HTML is sent.
+
+## How to implement in Next.js/React
+
+To implement it in a React/Next.js app you can use a library by Google called **react-adaptive-hooks**. It provides hooks like:
+
+- **useNetworkStatus()** - returns the connection type like 2g, 3g, 4g
+- **useSaveData()** - returns true or false depending on whether the user has enabled data saver
+- **useHardwareConcurrency()** - returns the number of logical CPU cores on the user's device
+- **useMemoryStatus()** - returns `{ deviceMemory }`, the memory size of the user's device, so you can switch what you render based on it
+
+Using these hooks you can implement adaptive loading in your web apps.
+
+**Example: video platform app**
+
+When you are on a slow network, the feed loads with only image placeholders:
+
+```jsx
+import React from "react"
+
+import { useNetworkStatus } from "react-adaptive-hooks/network"
+
+const MyComponent = () => {
+  const { effectiveConnectionType } = useNetworkStatus()
+
+  let media
+  switch (effectiveConnectionType) {
+    case "slow-2g":
+      media = <img src="..." alt="low resolution" />
+      break
+    case "2g":
+      media = <img src="..." alt="medium resolution" />
+      break
+    case "3g":
+      media = <img src="..." alt="high resolution" />
+      break
+    case "4g":
+      media = (
+        <video muted controls>
+          ...
+        </video>
+      )
+      break
+    default:
+      media = (
+        <video muted controls>
+          ...
+        </video>
+      )
+      break
+  }
+
+  return <div>{media}</div>
+}
+```
+
+When the user clicks or interacts with a feed item, the video starts playing.
+
+On higher end devices with a good network, it loads the video directly and starts playing without any interaction.

@@ -14,6 +14,8 @@
 
 ## Blog posts
 
+- [AI Is Making Us Worse at Engineering](https://yagyaraj.com/blog/ai-is-making-us-worse-at-engineering)
+- [Adaptive Loading: Serve Low-End Devices and Slow Networks Better](https://yagyaraj.com/blog/adaptive-loading)
 - [What Is Hydration in React? A Server-Rendered Example](https://yagyaraj.com/blog/what-is-hydration)
 - [Cumulative Layout Shift: Key Points You Need to Know](https://yagyaraj.com/blog/cumulative-layout-shift-cls-explained)
 - [Largest Contentful Paint Internals: Why Optimizations Fail Over Time](https://yagyaraj.com/blog/largest-contentful-paint-internals-why-your-optimization-didnt-stick)
