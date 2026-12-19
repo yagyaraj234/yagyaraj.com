@@ -13,18 +13,14 @@ interface Particle {
   life: number
   maxLife: number
   size: number
-  /** Flames rise and flicker off the floor; streaks fly off the cursor. */
-  flame: boolean
-  seed: number
 }
 
-const MAX_PARTICLES = 220
-const FLAME_INTERVAL_MS = 90
+const MAX_PARTICLES = 160
 
 /**
- * Green energy for doomsday mode: glowing streaks fly off the cursor (or
- * finger), and small flames flicker up from the rune floor at the bottom of
- * the screen. Renders nothing outside doomsday mode or under reduced motion.
+ * Lightning green flare for doomsday mode: glowing streaks with white-hot
+ * cores fly off the cursor (or finger). Renders nothing outside doomsday
+ * mode or under reduced motion, and the loop sleeps while nothing is moving.
  */
 export function DoomEnergy() {
   const { resolvedTheme } = useTheme()
@@ -47,7 +43,6 @@ function EnergyCanvas() {
     let height = 0
     let raf = 0
     let last = 0
-    let flameClock = 0
     let pointer: { x: number; y: number } | null = null
 
     const resize = (): void => {
@@ -85,25 +80,9 @@ function EnergyCanvas() {
           life: maxLife,
           maxLife,
           size: 0.7 + Math.random() * 1.3,
-          flame: false,
-          seed: Math.random() * 100,
         })
       }
-    }
-
-    const emitFlame = (): void => {
-      const maxLife = 700 + Math.random() * 900
-      add({
-        x: Math.random() * width,
-        y: height * (0.78 + Math.random() * 0.22),
-        vx: (Math.random() - 0.5) * 0.15,
-        vy: -(0.25 + Math.random() * 0.55),
-        life: maxLife,
-        maxLife,
-        size: 0.8 + Math.random() * 1.6,
-        flame: true,
-        seed: Math.random() * 100,
-      })
+      wake()
     }
 
     const onPointerMove = (event: PointerEvent): void => {
@@ -128,12 +107,6 @@ function EnergyCanvas() {
       last = now
       const k = dt / 16.67
 
-      flameClock += dt
-      while (flameClock > FLAME_INTERVAL_MS) {
-        flameClock -= FLAME_INTERVAL_MS
-        emitFlame()
-      }
-
       ctx.clearRect(0, 0, width, height)
       ctx.globalCompositeOperation = "lighter"
       ctx.lineCap = "round"
@@ -147,54 +120,48 @@ function EnergyCanvas() {
           continue
         }
 
-        if (p.flame) {
-          p.x += (p.vx + Math.sin(now / 240 + p.seed) * 0.2) * k
-          p.y += p.vy * k
-        } else {
-          p.vx *= 0.955
-          p.vy *= 0.955
-          p.x += p.vx * k
-          p.y += p.vy * k
-        }
+        p.vx *= 0.955
+        p.vy *= 0.955
+        p.x += p.vx * k
+        p.y += p.vy * k
 
-        const fade = p.life / p.maxLife
-        const flicker = p.flame
-          ? 0.55 + 0.45 * Math.sin(now / 55 + p.seed * 7)
-          : 1
-        const a = Math.max(0, fade * flicker)
-        const trail = p.flame ? 6 + p.size * 3 : 5
-        const tx = p.flame ? p.x : p.x - p.vx * trail
-        const ty = p.flame ? p.y + trail : p.y - p.vy * trail
+        const a = Math.max(0, p.life / p.maxLife)
+        const tx = p.x - p.vx * 5
+        const ty = p.y - p.vy * 5
 
         // Bloom pass, then a bright core.
         ctx.beginPath()
         ctx.moveTo(tx, ty)
         ctx.lineTo(p.x, p.y)
-        ctx.strokeStyle = `rgba(30, 255, 100, ${a * 0.22})`
+        ctx.strokeStyle = `rgba(57, 255, 20, ${a * 0.28})`
         ctx.lineWidth = p.size * 5
         ctx.stroke()
-        ctx.strokeStyle = `rgba(190, 255, 205, ${a * 0.9})`
+        ctx.strokeStyle = `rgba(230, 255, 220, ${a * 0.95})`
         ctx.lineWidth = p.size
         ctx.stroke()
       }
 
       ctx.globalCompositeOperation = "source-over"
-      raf = requestAnimationFrame(frame)
+      // Sleep once the last streak has faded; the next pointer move wakes it.
+      raf = particles.length > 0 ? requestAnimationFrame(frame) : 0
     }
 
-    const start = (): void => {
-      cancelAnimationFrame(raf)
+    function wake(): void {
+      if (raf || document.hidden) return
       last = 0
       raf = requestAnimationFrame(frame)
     }
 
     const onVisibility = (): void => {
-      if (document.hidden) cancelAnimationFrame(raf)
-      else start()
+      if (document.hidden) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      } else {
+        wake()
+      }
     }
 
     resize()
-    start()
     window.addEventListener("resize", resize)
     window.addEventListener("pointermove", onPointerMove, { passive: true })
     window.addEventListener("pointerdown", onPointerDown, { passive: true })

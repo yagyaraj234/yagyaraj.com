@@ -101,7 +101,7 @@ export default function Home() {
         <div className="relative mt-5 overflow-hidden rounded-xl border border-(--color-border) bg-(--color-bg-secondary)/55 p-5 sm:p-6">
           <div
             aria-hidden="true"
-            className="doom:bg-[#39e46f]/12! absolute -top-16 -right-16 size-40 rounded-full bg-[#1D6FA4]/8 blur-3xl"
+            className="doom:bg-[#39ff14]/12! absolute -top-16 -right-16 size-40 rounded-full bg-[#1D6FA4]/8 blur-3xl"
           />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-lg">
@@ -118,7 +118,7 @@ export default function Home() {
             </div>
             <Link
               href="mailto:hey@yagyaraj.com?subject=Project%20conversation"
-              className="group doom:bg-(--doom-accent)! doom:text-[#060907]! doom:shadow-[0_0_24px_rgb(57_228_111/0.25)]! doom:hover:bg-(--doom-accent-bright)! inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#1D6FA4] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-[transform,background-color,box-shadow] hover:-translate-y-0.5 hover:bg-[#185f8c] hover:shadow-md active:translate-y-0"
+              className="group doom:bg-(--doom-accent)! doom:text-[#060907]! doom:shadow-[0_0_24px_rgb(57_255_20/0.25)]! doom:hover:bg-(--doom-accent-bright)! inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#1D6FA4] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-[transform,background-color,box-shadow] hover:-translate-y-0.5 hover:bg-[#185f8c] hover:shadow-md active:translate-y-0"
             >
               Write an email
               <ArrowUpRight

@@ -17,7 +17,6 @@ import localFont from "next/font/local"
 import UmamiAnalytics from "./components/analytics/umami"
 import { Navbar } from "./components/navbar"
 import { DoomEnergy } from "./components/doomsday/doom-energy"
-import { RuneFloor } from "./components/doomsday/rune-floor"
 import { THEMES } from "./components/doomsday/theme"
 
 // Font settings
@@ -218,7 +217,6 @@ export default function RootLayout({
                 {children}
                 <Footer />
               </div>
-              <RuneFloor />
               <DoomEnergy />
             </NuqsAdapter>
           </ThemeProvider>

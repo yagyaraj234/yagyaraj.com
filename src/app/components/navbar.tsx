@@ -54,7 +54,7 @@ export const Navbar = () => {
                     layoutId="active-nav-item"
                     aria-hidden="true"
                     initial={false}
-                    className="doom:bg-[#0f1d14]! doom:ring-1 doom:ring-(--color-border-hover) pointer-events-none absolute inset-0 rounded-full bg-white shadow-sm dark:bg-zinc-800"
+                    className="doom:bg-[#0b160a]! doom:ring-1 doom:ring-(--color-border-hover) pointer-events-none absolute inset-0 rounded-full bg-white shadow-sm dark:bg-zinc-800"
                     transition={
                       reduceMotion
                         ? { duration: 0 }
