@@ -27,14 +27,14 @@ export default function Home() {
 
       <p>
         On the side I build things.{" "}
-        <Link href="/trevyn" className="link">
+        <a href="/trevyn" className="link">
           Trevyn
-        </Link>{" "}
+        </a>{" "}
         reviews pull requests with the whole codebase in context and applies
         fixes in one click.{" "}
-        <Link href="/postdock" className="link">
+        <a href="/postdock" className="link">
           Postdock
-        </Link>{" "}
+        </a>{" "}
         is a self-hosted social scheduler that AI agents can post through over
         MCP. The rest is in the{" "}
         <Link href="/lab" className="link">

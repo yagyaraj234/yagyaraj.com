@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import type { ImgHTMLAttributes } from "react"
-import { AnimatePresence, motion } from "motion/react"
 import { X } from "lucide-react"
+import Image from "next/image"
+import { useState, type ImgHTMLAttributes } from "react"
+import { cn } from "@/lib/utils"
 
 type MdxImageProps = ImgHTMLAttributes<HTMLImageElement>
 
@@ -28,92 +28,62 @@ export function MdxImage({ alt, className, ...props }: MdxImageProps) {
   const src = typeof props.src === "string" ? props.src : ""
   const width = toNumber(props.width) ?? DEFAULT_WIDTH
   const height = toNumber(props.height) ?? DEFAULT_HEIGHT
-  const imageClassName = ["rounded-lg select-none", className ?? ""]
-    .filter(Boolean)
-    .join(" ")
-
-  useEffect(() => {
-    if (!isOpen) return
-
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
-        setIsOpen(false)
-      }
-    }
-
-    document.body.style.overflow = "hidden"
-    window.addEventListener("keydown", handleKeyDown)
-
-    return () => {
-      document.body.style.overflow = ""
-      window.removeEventListener("keydown", handleKeyDown)
-    }
-  }, [isOpen])
 
   return (
     <>
       <button
         type="button"
-        className="group block w-full cursor-zoom-in outline-none"
+        className="block w-full cursor-zoom-in"
         onClick={() => setIsOpen(true)}
         aria-label={
           alt ? `Open image fullscreen: ${alt}` : "Open image fullscreen"
         }
       >
-        <img
+        <Image
           {...props}
           src={src}
+          overrideSrc={src}
+          unoptimized={!src.startsWith("/") || src.endsWith(".gif")}
+          sizes={props.sizes ?? "(max-width: 576px) calc(100vw - 40px), 536px"}
           alt={alt ?? ""}
           width={width}
           height={height}
           loading={props.loading ?? "lazy"}
           decoding={props.decoding ?? "async"}
-          className={`${imageClassName} h-auto w-full transition-transform duration-200`}
+          className={cn("h-auto w-full rounded-lg select-none", className)}
           style={{ width: "100%", height: "auto", ...props.style }}
         />
       </button>
 
-      <AnimatePresence>
-        {isOpen ? (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsOpen(false)}
+      {isOpen ? (
+        <dialog
+          ref={(dialog) => dialog?.showModal()}
+          aria-label={alt || "Fullscreen image"}
+          className="fixed inset-0 m-auto h-dvh max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 backdrop:bg-black/85 open:flex"
+          onClose={() => setIsOpen(false)}
+          onClick={(event) => event.currentTarget.close()}
+        >
+          <button
+            type="button"
+            className="absolute top-4 right-4 z-10 inline-flex size-10 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition hover:bg-black/80"
+            aria-label="Close fullscreen image"
           >
-            <motion.button
-              type="button"
-              className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20"
-              aria-label="Close fullscreen image"
-              onClick={() => setIsOpen(false)}
-            >
-              <X className="h-5 w-5" />
-            </motion.button>
-
-            <motion.div
-              className="flex max-h-[90vh] w-[90vw] items-center justify-center md:w-[80vw]"
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 220, damping: 24 }}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <img
-                {...props}
-                src={src}
-                alt={alt ?? ""}
-                width={width}
-                height={height}
-                loading="eager"
-                decoding="async"
-                className="h-auto w-full rounded-lg object-contain shadow-2xl"
-                style={{ width: "100%", height: "auto", ...props.style }}
-              />
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+            <X className="size-5" />
+          </button>
+          <Image
+            {...props}
+            src={src}
+            unoptimized
+            alt={alt ?? ""}
+            width={width}
+            height={height}
+            loading="eager"
+            decoding="async"
+            className="max-h-[90dvh] w-[90vw] rounded-lg object-contain shadow-2xl motion-safe:transition motion-safe:duration-200 md:w-[80vw] starting:scale-90 starting:opacity-0"
+            onClick={(event) => event.stopPropagation()}
+          />
+        </dialog>
+      ) : null}
     </>
   )
 }

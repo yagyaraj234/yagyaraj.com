@@ -189,7 +189,8 @@ function convertCodeBlocks(html: string): string {
   return html.replace(
     /<pre\b[^>]*>([\s\S]*?)<\/pre>/gi,
     (_match: string, content: string): string => {
-      const code = decodeHtml(stripTags(content)).trim()
+      // Keep JSX and generics escaped until the final HTML tags are stripped.
+      const code = stripTags(content).trim()
       return code ? `\n\n\`\`\`\n${code}\n\`\`\`\n\n` : "\n\n"
     }
   )

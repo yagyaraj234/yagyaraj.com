@@ -58,3 +58,15 @@
 .inline-code:not(pre > code) {
   @apply rounded bg-(--color-bg-secondary) px-1 py-0.5 text-[13px];
 }
+
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+.shiki span[style] {
+  color: var(--shiki-light);
+}
+
+.dark .shiki span[style] {
+  color: var(--shiki-dark);
+}

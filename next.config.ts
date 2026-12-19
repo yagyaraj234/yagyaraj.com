@@ -1,5 +1,6 @@
-import { NextConfig } from "next"
+import bundleAnalyzer from "@next/bundle-analyzer"
 import createMDX from "@next/mdx"
+import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
   reactStrictMode: false,
@@ -81,7 +82,7 @@ const withMDX = createMDX({
   extension: /\.(md|mdx)$/,
 })
 
-const withBundleAnalyzer = require("@next/bundle-analyzer")({
+const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
 })
 

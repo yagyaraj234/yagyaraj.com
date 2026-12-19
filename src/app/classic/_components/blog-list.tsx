@@ -1,12 +1,17 @@
 import Link from "next/link"
-import { readPosts } from "@/lib/blog.utils"
 import { ArrowUpRight } from "lucide-react"
+import { getAllPostsMetadata } from "@/lib/mdx-utils"
+
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+})
 
 type BlogItemProps = {
   title: string
   url: string
   date?: string
-  summary?: string
 }
 
 function BlogItem(props: BlogItemProps) {
@@ -14,6 +19,7 @@ function BlogItem(props: BlogItemProps) {
     <div className="group border-t border-(--color-border) transition-colors first:border-t-0 hover:bg-neutral-50/50 dark:hover:bg-neutral-900/20">
       <Link
         href={props.url}
+        prefetch={false}
         className="flex w-full cursor-pointer items-start justify-between gap-4 py-3.5 text-left"
       >
         <div className="flex flex-col gap-1">
@@ -37,30 +43,19 @@ function BlogItem(props: BlogItemProps) {
   )
 }
 
-export default async function BlogList() {
-  const posts = await readPosts()
-
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return undefined
-    const d = new Date(dateStr)
-    return d
-      .toLocaleDateString("en-US", {
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-      .toLowerCase()
-  }
+export default function BlogList() {
+  const posts = getAllPostsMetadata()
 
   return (
     <div className="flex w-full flex-col">
-      {posts?.slice(0, 3)?.map((pt) => (
+      {posts.slice(0, 3).map(({ slug, title, date }) => (
         <BlogItem
-          key={pt.slug}
-          title={pt.metadata.title}
-          url={`/blog/${pt.slug}`}
-          date={formatDate(pt.metadata.date)}
-          summary={pt.metadata.summary}
+          key={slug}
+          title={title}
+          url={`/blog/${slug}`}
+          date={
+            date ? dateFormat.format(new Date(date)).toLowerCase() : undefined
+          }
         />
       ))}
     </div>
