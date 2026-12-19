@@ -16,6 +16,8 @@ import { NuqsAdapter } from "nuqs/adapters/next/app"
 import localFont from "next/font/local"
 import UmamiAnalytics from "./components/analytics/umami"
 import { Navbar } from "./components/navbar"
+import { DoomEnergy } from "./components/doomsday/doom-energy"
+import { THEMES } from "./components/doomsday/theme"
 
 // Font settings
 
@@ -174,6 +176,7 @@ export default function RootLayout({
           <ThemeProvider
             attribute="class"
             defaultTheme="light"
+            themes={THEMES}
             enableSystem
             disableTransitionOnChange
           >
@@ -214,6 +217,7 @@ export default function RootLayout({
                 {children}
                 <Footer />
               </div>
+              <DoomEnergy />
             </NuqsAdapter>
           </ThemeProvider>
           <Analytics />

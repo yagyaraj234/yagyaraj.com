@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @plugin "tailwind-scrollbar";
-@custom-variant dark (&:is(.dark *));
+/* Doomsday is a dark theme, so every `dark:` style applies to it too. */
+@custom-variant dark (&:is(.dark *, .doomsday *));
+@custom-variant doom (&:is(.doomsday *));
 
 @theme {
   --color-background: var(--background);
@@ -150,3 +152,106 @@ button {
 }
 
 /* Section eyebrow label  small uppercase mono, used across home sections */
+
+/* ------------------------------------------------------------------ */
+/* Doomsday theme: black, lightning green. Unlayered on purpose so      */
+/* it wins over the `dark:` utilities it sits on top of.                */
+/* ------------------------------------------------------------------ */
+.doomsday {
+  color-scheme: dark;
+
+  --doom-accent: #39ff14;
+  --doom-accent-bright: #d4ffc4;
+  --doom-accent-deep: #1f9e00;
+
+  --background: #000000;
+  --foreground: #e8f5e4;
+  --muted: rgb(232 245 228 / 0.72);
+
+  --color-bg-secondary: #0a0c0a;
+  --color-border: rgba(57, 255, 20, 0.16);
+  --color-border-hover: rgba(57, 255, 20, 0.45);
+  --color-text-primary: #f2fbef;
+  --color-text-secondary: #92a38e;
+  --color-text-tertiary: #566354;
+}
+
+.doomsday body {
+  background: #000000;
+}
+
+.doomsday ::selection {
+  background: var(--doom-accent);
+  color: #000000;
+}
+
+.doomsday a:focus-visible,
+.doomsday button:focus-visible,
+.doomsday [role="button"]:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--doom-accent);
+}
+
+/* Glowing green on the hero accent */
+.doomsday .hero-name em span {
+  background: linear-gradient(
+    100deg,
+    var(--doom-accent-deep) 0%,
+    var(--doom-accent-bright) 35%,
+    var(--doom-accent) 50%,
+    var(--doom-accent-bright) 65%,
+    var(--doom-accent-deep) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgb(57 255 20 / 0.45));
+  animation: doom-gleam 5s ease-in-out infinite;
+}
+
+@keyframes doom-gleam {
+  0%,
+  100% {
+    background-position: 100% 0;
+  }
+  50% {
+    background-position: 0% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doomsday .hero-name em span {
+    animation: none;
+  }
+}
+
+/* Takeover transition (see components/doomsday/takeover.ts). Scoped to the */
+/* data attribute so no other view transition is affected.                  */
+html[data-doom-transition]::view-transition-old(root),
+html[data-doom-transition]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-doom-transition="exit"]::view-transition-old(root) {
+  z-index: 2;
+}
+
+html[data-doom-transition="exit"]::view-transition-new(root) {
+  z-index: 1;
+}
+
+html[data-doom-transition]::view-transition-group(doom-tendrils) {
+  animation: none;
+  z-index: 10;
+}
+
+html[data-doom-transition]::view-transition-old(doom-tendrils) {
+  display: none;
+}
+
+html[data-doom-transition]::view-transition-new(doom-tendrils) {
+  animation: none;
+}

@@ -1,6 +1,7 @@
 "use client"
 import Link from "next/link"
 import ThemeButton from "./theme-button"
+import DoomsdayToggle from "./doomsday/doomsday-toggle"
 import { usePathname } from "next/navigation"
 import { motion, useReducedMotion } from "motion/react"
 
@@ -53,7 +54,7 @@ export const Navbar = () => {
                     layoutId="active-nav-item"
                     aria-hidden="true"
                     initial={false}
-                    className="pointer-events-none absolute inset-0 rounded-full bg-white shadow-sm dark:bg-zinc-800"
+                    className="doom:bg-[#0b160a]! doom:ring-1 doom:ring-(--color-border-hover) pointer-events-none absolute inset-0 rounded-full bg-white shadow-sm dark:bg-zinc-800"
                     transition={
                       reduceMotion
                         ? { duration: 0 }
@@ -71,6 +72,7 @@ export const Navbar = () => {
           })}
         </div>
         <ThemeButton />
+        <DoomsdayToggle />
       </nav>
     </header>
   )
