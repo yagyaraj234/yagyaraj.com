@@ -3,15 +3,12 @@ import { resolvePostOgImage } from "@/lib/og-image"
 import { USER } from "@/data/user.data"
 import { getPostMetadata } from "@/lib/mdx-utils"
 import { Metadata } from "next"
-import { PostTitle, PostUpdatedText } from "@/app/components/Post"
 import { Callout } from "@/app/components/mdx/callout"
 import { FAQ } from "@/app/components/mdx/faq"
 import { Aside } from "@/app/components/mdx/aside"
 import { Annotation } from "@/app/components/mdx/annotation"
 import { Columns, ColumnRight } from "@/app/components/mdx/columns"
 import { Note, InlineNote } from "@/app/components/mdx/note"
-import { social_links } from "@/app/components/static-content"
-import Link from "next/link"
 
 export async function generateMetadata({
   params,
@@ -108,7 +105,7 @@ export default async function Page({
     : null
 
   return (
-    <main id="content" tabIndex={-1} className="mt-8 font-sans outline-none">
+    <main id="content" tabIndex={-1} className="outline-none">
       {blogPostingJsonLd ? (
         <script
           type="application/ld+json"
@@ -117,24 +114,14 @@ export default async function Page({
           }}
         />
       ) : null}
-      <PostTitle
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="mb-4 max-sm:text-4xl!"
-      >
+      <h1 className="text-2xl leading-snug font-medium text-balance">
         {postMetadata?.title}
-      </PostTitle>
+      </h1>
+      <p className="mt-2 mb-10 text-[13px] text-(--color-text-secondary)">
+        {publishDate}
+      </p>
 
-      {/* <PostDescription className="mb-4 text-lg ">
-        {postMetadata?.summary}
-      </PostDescription> */}
-
-      <div className="mb-12 flex flex-col text-xs font-normal text-zinc-400 sm:text-sm">
-        <PostUpdatedText>Published on {publishDate}</PostUpdatedText>
-      </div>
-
-      <article className="prose prose-zinc dark:prose-invert max-w-none">
+      <article className="[&>br]:hidden">
         <Post
           components={{
             Callout,
@@ -148,20 +135,6 @@ export default async function Page({
           }}
         />
       </article>
-
-      <div className="flex items-center">
-        {social_links?.slice(0, 4).map((link, idx) => (
-          <Link
-            key={idx}
-            className="text-blue-500 decoration-blue-500 decoration-wavy underline-offset-4 after:mx-2 after:inline-block after:text-black after:no-underline after:content-['|'] last:after:hidden hover:underline"
-            href={link.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {link.name}
-          </Link>
-        ))}
-      </div>
     </main>
   )
 }

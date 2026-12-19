@@ -46,6 +46,7 @@ const nextConfig: NextConfig = {
         { source: "/notic", destination: "https://notic.yagyaraj.com" },
         { source: "/ghostnote", destination: "https://ghostnote.yagyaraj.com" },
         { source: "/trevyn", destination: "https://trevyn.dev" },
+        { source: "/postdock", destination: "https://postdock.yagyaraj.com" },
         { source: "/helix", destination: "https://helix.trevyn.dev" },
         { source: "/slides", destination: "https://slides.yagyaraj.com" },
         { source: "/collab", destination: "https://collab.yagyaraj.com" },

@@ -26,7 +26,7 @@ function MarkdownImage(props: ComponentProps<"img">) {
     <figure className="my-4 flex flex-col items-center justify-center">
       <MdxImage {...props} className="select-none" />
       {props.alt ? (
-        <figcaption className="text-xs font-normal text-gray-500 dark:text-gray-300">
+        <figcaption className="mt-2 text-[13px] text-(--color-text-secondary)">
           {props.alt}
         </figcaption>
       ) : null}
@@ -38,14 +38,21 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
   return {
     ...components,
     h1: (props) => (
-      <Heading level="h1" className="my-4 text-3xl font-medium" {...props} />
+      <Heading
+        level="h1"
+        className="mt-10 mb-4 text-xl font-medium"
+        {...props}
+      />
     ),
-
     h2: (props) => (
-      <Heading level="h2" className="my-3 text-2xl font-medium" {...props} />
+      <Heading
+        level="h2"
+        className="mt-10 mb-3 text-lg font-medium"
+        {...props}
+      />
     ),
     h3: (props) => (
-      <Heading level="h3" className="my-2 text-xl font-medium" {...props} />
+      <Heading level="h3" className="mt-8 mb-2 font-medium" {...props} />
     ),
     p: (props) => {
       // <figure> is invalid inside <p>; MDX wraps standalone images in a <p>.
@@ -53,39 +60,29 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
         (child) => isValidElement(child) && child.type === MarkdownImage
       )
       const Tag = hasImage ? "div" : "p"
-      return (
-        <Tag
-          className="text-muted font-sans text-base leading-relaxed"
-          {...props}
-        />
-      )
+      return <Tag className="my-5" {...props} />
     },
     strong: (props) => <strong className="font-medium" {...props} />,
     blockquote: (props) => (
       <blockquote
-        className="text-muted my-4 border-l-2 border-zinc-300 pl-4 italic dark:border-zinc-700"
+        className="my-5 border-l border-(--color-border) pl-4 text-(--color-text-secondary)"
         {...props}
       />
     ),
     code: (props) => <code className="inline-code" {...props} />,
     pre: CodeBlock,
     ul: (props) => (
-      <ul
-        className="text-muted my-4 ml-6 list-outside list-disc space-y-2 font-sans text-base"
-        {...props}
-      />
+      <ul className="my-5 ml-5 list-outside list-disc space-y-2" {...props} />
     ),
     ol: OrderedList,
     img: MarkdownImage,
-    hr: () => (
-      <hr className="!w-max-[calc(100%+80px)] col-span-3! my-2 border-dashed opacity-30 md:-mx-10 dark:border-zinc-800/80" />
-    ),
+    hr: () => <hr className="my-10 border-(--color-border)" />,
     a: ({ href, ...props }) => {
       const isExternal = href?.startsWith("http")
       if (isExternal) {
         return (
           <a
-            className="inline-flex text-blue-500 decoration-blue-500 decoration-wavy underline-offset-4 hover:underline"
+            className="link"
             href={href}
             target="_blank"
             rel="noreferrer"
@@ -93,13 +90,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
           />
         )
       }
-      return (
-        <Link
-          href={href}
-          className="text-blue-300 underline hover:text-blue-400"
-          {...props}
-        />
-      )
+      return <Link href={href} className="link" {...props} />
     },
     InlineNote,
     Note,
@@ -108,15 +99,11 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     FAQ,
     ProblemStatement: (props) => {
       return (
-        <div className="my-4 rounded-t-lg">
-          <header>
-            <h4 className="-mx-px -mb-1.5 w-max rounded-t-lg border border-b-0 border-gray-700 bg-black px-4 py-1 pb-2.5 text-sm font-medium text-gray-100 dark:border-gray-700 dark:bg-neutral-700 dark:text-white">
-              Problem
-            </h4>
-          </header>
-          <div className="relative z-10 rounded-lg bg-white px-4 py-3 shadow ring-1 ring-neutral-950/15 dark:bg-neutral-900 dark:ring-neutral-800">
-            {props.children}
-          </div>
+        <div className="my-6 border border-(--color-border) px-4 py-3">
+          <p className="mb-2 text-[11px] tracking-wider text-(--color-text-secondary) uppercase">
+            Problem
+          </p>
+          {props.children}
         </div>
       )
     },

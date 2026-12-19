@@ -146,23 +146,12 @@ export function CodeBlockMain({
   return (
     <div
       className={cn(
-        "my-6 overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/10 dark:bg-[#171717]",
+        "my-6 overflow-hidden border border-(--color-border)",
         diff && "-ml-4 pl-4"
       )}
     >
-      <div className="flex items-center justify-between border-b border-black/5 bg-zinc-50/50 px-4 py-3 backdrop-blur-sm dark:border-white/5 dark:bg-[#1F1F1F]">
-        <div className="flex items-center gap-4">
-          <div className="flex space-x-1.5">
-            <div className="h-3 w-3 rounded-full border border-red-500/50 bg-red-500/80" />
-            <div className="h-3 w-3 rounded-full border border-yellow-500/50 bg-yellow-500/80" />
-            <div className="h-3 w-3 rounded-full border border-green-500/50 bg-green-500/80" />
-          </div>
-          {lang && (
-            <span className="text-xs font-medium tracking-wider text-zinc-600 uppercase opacity-70 dark:text-zinc-300">
-              {lang}
-            </span>
-          )}
-        </div>
+      <div className="flex items-center justify-between border-b border-(--color-border) px-4 py-1.5 text-[11px] tracking-wider text-(--color-text-secondary) uppercase">
+        <span>{lang}</span>
         <CopyButton content={children} />
       </div>
       <pre

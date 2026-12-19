@@ -1,5 +1,4 @@
-import { Suspense } from "react"
-import PostList from "./_components/post-list"
+import Link from "next/link"
 import { readPosts } from "@/lib/blog.utils"
 import { USER } from "@/data/user.data"
 
@@ -37,31 +36,36 @@ export const metadata = {
   },
 }
 
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
 export default async function BlogIndexPage() {
   const posts = await readPosts()
 
   return (
-    <main
-      id="content"
-      tabIndex={-1}
-      className="prose dark:prose-invert min-h-[calc(100vh-128px)] w-full max-w-none"
-      role="main"
-    >
-      <div className="w-full">
-        <h1 className="hero-name">
-          Writings
-          <br />
-          <em className="font-instrumentSerif text-muted text-3xl sm:text-4xl">
-            Written to <span style={{ color: "#1D6FA4" }}>Remember.</span>
-          </em>
-        </h1>
-
-        <Suspense
-          fallback={<div className="text-gray-500">Loading posts...</div>}
-        >
-          <PostList posts={posts} />
-        </Suspense>
-      </div>
+    <main id="content" tabIndex={-1} className="outline-none">
+      <h1 className="mb-8 font-medium">Writing</h1>
+      <ul className="space-y-4">
+        {posts.map(({ slug, metadata }) => (
+          <li key={slug} className="flex items-baseline justify-between gap-4">
+            <Link href={`/blog/${slug}`} prefetch={false} className="link">
+              {metadata.title}
+            </Link>
+            {metadata.date && (
+              <time
+                dateTime={metadata.date}
+                className="shrink-0 text-[13px] text-(--color-text-secondary) tabular-nums"
+              >
+                {dateFormat.format(new Date(metadata.date))}
+              </time>
+            )}
+          </li>
+        ))}
+      </ul>
     </main>
   )
 }
