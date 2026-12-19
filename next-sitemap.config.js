@@ -3,6 +3,7 @@ module.exports = {
   siteUrl: "https://yagyaraj.com",
   generateRobotsTxt: true,
   generateIndexSitemap: false,
+  exclude: ["/classic"],
   transform: async (config, path) => {
     return {
       loc: path,

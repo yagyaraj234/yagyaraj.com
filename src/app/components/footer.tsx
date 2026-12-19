@@ -14,7 +14,7 @@ const LINKS: FooterLink[] = [
   { name: "LinkedIn", href: "/linkedin" },
   { name: "X", href: "/x" },
   { name: "Email", href: "mailto:hey@yagyaraj.com" },
-  { name: "Classic", href: "https://classic.yagyaraj.com" },
+  { name: "Classic", href: "/classic" },
 ]
 
 export default function Footer() {

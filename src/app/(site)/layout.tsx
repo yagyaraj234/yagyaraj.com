@@ -6,8 +6,8 @@ import { ThemeProvider } from "@/app/components/theme-provider"
 import { Analytics } from "@vercel/analytics/next"
 import Footer from "@/app/components/footer"
 import { USER } from "@/data/user.data"
-import UmamiAnalytics from "./components/analytics/umami"
-import { Navbar } from "./components/navbar"
+import UmamiAnalytics from "@/app/components/analytics/umami"
+import { Navbar } from "@/app/components/navbar"
 
 const geist = Geist({
   subsets: ["latin"],
