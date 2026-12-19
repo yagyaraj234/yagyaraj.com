@@ -1,27 +1,27 @@
 /**
- * Doomsday takeover transition.
+ * Doomsday takeover transition, modelled on the reference clip.
  *
- * Clicking the doomsday toggle whips glossy black tendrils with glowing,
- * lightning green edges out of the button, with green lightning crackling
- * along them. The new theme is revealed behind them by a circle with a
- * glowing green front that trails the tendril tips. Then the tendrils let go
- * of the button and slide off the screen. Leaving doomsday plays the same
- * timeline backwards: the tendrils come back in from the edges and drag the
- * doomsday page back into the button.
+ * Clicking the doomsday toggle throws a spiky black splat around the button.
+ * It swells into a black mass whose edge is a fringe of drooping tentacles,
+ * and the edge sweeps outward across the page. Behind the edge the new theme
+ * is already showing, so the page looks swallowed. The mass starts faint and
+ * gets darker as it spreads. Tentacles are black with a lightning green rim.
+ * Leaving doomsday plays the same timeline backwards: the edge sweeps back in
+ * from the far side and collapses into the button.
  *
  * Built on the View Transitions API: the old page is a frozen snapshot, the
- * new page is live, and the tendril canvas has its own `view-transition-name`
+ * new page is live, and the tentacle canvas has its own `view-transition-name`
  * so it keeps animating above both. The reveal is a plain `circle()` clip
- * animated by the browser through WAAPI. Tendril geometry is built once up
- * front into typed arrays, so a frame is arithmetic plus a few fills and
- * strokes per tendril. Browsers without the API get the tendrils as a plain
- * overlay with the theme swapped mid-way. Reduced motion skips the animation.
+ * plus an opacity ramp, both animated by the browser through WAAPI. Tentacle
+ * buffers are allocated once, so a frame is arithmetic plus a fill and a few
+ * strokes per visible tentacle. Browsers without the API get the tentacles as
+ * an overlay with the theme swapped mid-way. Reduced motion skips it all.
  */
 
 export type TakeoverDirection = "enter" | "exit"
 
 export interface TakeoverOptions {
-  /** Viewport point the tendrils grow from (usually the toggle's center). */
+  /** Viewport point the takeover starts from (usually the toggle's center). */
   origin: { x: number; y: number }
   direction: TakeoverDirection
   /** Synchronously applies the next theme to the DOM. */
@@ -33,35 +33,27 @@ export interface SceneOptions {
   width: number
   height: number
   enter: boolean
-  /** Draw the glowing front of the reveal circle (view transition path). */
-  showFront: boolean
 }
 
-interface Tendril {
-  /** Rest positions of the spine, interleaved x,y. */
-  spine: Float32Array
-  /** Unit normals of the spine at rest, interleaved x,y. */
-  normal: Float32Array
-  /** Half width at each spine point before head and tail tapering. */
-  half: Float32Array
-  /** Scratch buffers for the outline of the current frame, interleaved x,y. */
-  left: Float32Array
-  right: Float32Array
-  /** Scratch buffer for the deformed spine of the current frame. */
-  center: Float32Array
-  count: number
-  width: number
-  /** Growth progress (0..1) at which this tendril starts. */
-  startAt: number
-  /** Share of the growth window this tendril needs to reach full length. */
-  span: number
-  /** Lateral whip that travels down the body. */
+interface Tentacle {
+  /** Angle around the origin where this tentacle sits on the edge. */
+  angle: number
+  /** Extra outward tilt, so the fringe isn't perfectly radial. */
+  tilt: number
+  length: number
+  /** Half width at the root. */
+  half: number
+  /** How strongly the tentacle bends toward the ground along its length. */
+  droop: number
   whipAmp: number
   whipFreq: number
   whipSpeed: number
   phase: number
-  /** Points drawn in the last frame (0 when hidden). */
-  drawn: number
+  /** Scratch buffers for the outline of the current frame, interleaved x,y. */
+  left: Float32Array
+  right: Float32Array
+  tipX: number
+  tipY: number
 }
 
 interface Spark {
@@ -74,35 +66,34 @@ interface Spark {
   size: number
 }
 
-const TENDRIL_LAYER_NAME = "doom-tendrils"
-export const ENTER_DURATION = 2300
-export const EXIT_DURATION = 2000
-const STEP_PX = 12
-const MAX_SPARKS = 160
-const BOLT_REFRESH_MS = 70
+const LAYER_NAME = "doom-tendrils"
+export const ENTER_DURATION = 1600
+export const EXIT_DURATION = 1400
+const SEGMENTS = 16
+const MAX_LENGTH = 360
+const BAND = 150
+const MAX_SPARKS = 120
 
-// Timeline in forward time u (0..1). Exit runs it backwards.
-const GROW_END = 0.5
-const REVEAL_START = 0.1
-const REVEAL_END = 0.62
-const RELEASE_START = 0.52
-const RELEASE_END = 0.96
-const LIGHTNING_END = 0.7
-// cubic-bezier shared by the CSS clip and the glowing front on the canvas.
-const REVEAL_BEZIER: [number, number, number, number] = [0.5, 0, 0.3, 1]
+// Timeline in forward time u. Enter runs u from 0 to U_MAX, exit runs it
+// backwards. Past U_MAX the edge is off screen, so that part is skipped:
+// leaving starts with the edge already coming in from the far side.
+const U_MAX = 0.8
+const REVEAL_START = 0.02
+const REVEAL_END = 0.96
+const CLIP_KEYFRAMES = 32
+// Fast splat, then a steady sweep that eases out at the far edge.
+const REVEAL_BEZIER: [number, number, number, number] = [0.4, 0.14, 0.7, 0.92]
+// The mass and the new page start at this opacity and reach 1 at u = FADE_END.
+export const FADE_FROM = 0.4
+const FADE_END = 0.42
 
-// Lightning green on black.
 const BODY = "#000000"
-const GLOW_WIDE = "rgba(57, 255, 20, 0.12)"
-const GLOW_MID = "rgba(57, 255, 20, 0.5)"
-const GLOW_CORE = "rgba(225, 255, 210, 0.85)"
-const SHEEN = "rgba(120, 255, 90, 0.18)"
+const RIM_WIDE = "rgba(57, 255, 20, 0.12)"
+const RIM_MID = "rgba(57, 255, 20, 0.5)"
+const RIM_CORE = "rgba(225, 255, 210, 0.85)"
 
 const clamp = (v: number, min = 0, max = 1): number =>
   Math.min(max, Math.max(min, v))
-const easeInOutSine = (t: number): number => -(Math.cos(Math.PI * t) - 1) / 2
-const easeInOutCubic = (t: number): number =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 const smoothstep = (t: number): number => {
   const c = clamp(t)
   return c * c * (3 - 2 * c)
@@ -158,306 +149,216 @@ export function coverRadius(
   )
 }
 
-function makeTendril(
-  x0: number,
-  y0: number,
-  angle: number,
-  length: number,
-  width: number,
-  startAt: number,
-  span: number,
-  depth: number,
-  out: Tendril[]
-): void {
-  const count = Math.max(8, Math.round(length / STEP_PX)) + 1
-  const spine = new Float32Array(count * 2)
-  const normal = new Float32Array(count * 2)
-  const half = new Float32Array(count)
-  const curl = (Math.random() - 0.5) * 0.045
-  const waveFreq = 0.12 + Math.random() * 0.2
-  const waveAmp = 0.035 + Math.random() * 0.05
-  const wavePhase = Math.random() * Math.PI * 2
-  const step = length / (count - 1)
-
-  let a = angle
-  let x = x0
-  let y = y0
-  for (let i = 0; i < count; i++) {
-    if (i > 0) {
-      a += curl + Math.sin(i * waveFreq + wavePhase) * waveAmp
-      x += Math.cos(a) * step
-      y += Math.sin(a) * step
-    }
-    spine[i * 2] = x
-    spine[i * 2 + 1] = y
-    const along = i / (count - 1)
-    // Thick near the root with a slight bulge, then a long thin whip.
-    half[i] =
-      (width / 2) *
-      Math.pow(1 - along, 0.7) *
-      (1 + 0.3 * Math.sin(along * Math.PI))
-
-    const canFork = depth < 2 && along > 0.08 && along < 0.75
-    if (canFork && Math.random() < (depth === 0 ? 0.05 : 0.03)) {
-      const side = Math.random() < 0.5 ? -1 : 1
-      makeTendril(
-        x,
-        y,
-        a + side * (0.3 + Math.random() * 0.7),
-        length * (0.25 + Math.random() * 0.35) * (1.1 - along),
-        Math.max(3, width * (0.3 + Math.random() * 0.2) * (1 - along * 0.5)),
-        startAt + span * along,
-        span * (0.5 + Math.random() * 0.25),
-        depth + 1,
-        out
-      )
-    }
-  }
-
-  for (let i = 0; i < count; i++) {
-    const p = Math.max(0, i - 1)
-    const n = Math.min(count - 1, i + 1)
-    const dx = spine[n * 2] - spine[p * 2]
-    const dy = spine[n * 2 + 1] - spine[p * 2 + 1]
-    const len = Math.hypot(dx, dy) || 1
-    normal[i * 2] = -dy / len
-    normal[i * 2 + 1] = dx / len
-  }
-
-  out.push({
-    spine,
-    normal,
-    half,
-    left: new Float32Array(count * 2 + 2),
-    right: new Float32Array(count * 2 + 2),
-    center: new Float32Array(count * 2 + 2),
-    count,
-    width,
-    startAt,
-    span,
-    whipAmp: 4 + Math.random() * 9,
-    whipFreq: 0.16 + Math.random() * 0.18,
-    whipSpeed: 0.004 + Math.random() * 0.004,
-    phase: Math.random() * Math.PI * 2,
-    drawn: 0,
-  })
+/** Final radius of the reveal: just past the far corner. The fringe that is
+ * still on screen then fades out over the last frames. */
+export function revealReach(
+  x: number,
+  y: number,
+  w: number,
+  h: number
+): number {
+  return coverRadius(x, y, w, h) + 140
 }
 
-function buildTendrils(x: number, y: number, w: number, h: number): Tendril[] {
-  const reach = coverRadius(x, y, w, h)
-  const trunks = w < 640 ? 14 : 22
-  const slice = (Math.PI * 2) / trunks
-  const tendrils: Tendril[] = []
+/** Reveal radius at forward time u, shared by the canvas and the CSS clip. */
+export function revealRadius(u: number, reach: number): number {
+  const p = clamp((u - REVEAL_START) / (REVEAL_END - REVEAL_START))
+  return reach * revealEase(p)
+}
 
-  for (let i = 0; i < trunks; i++) {
-    const angle = i * slice + (Math.random() - 0.5) * slice * 0.9
-    // Long enough that most tips leave the screen when they slide out.
-    const length = reach * (0.85 + Math.random() * 0.65)
-    const width = 16 + Math.random() * 20
-    makeTendril(
-      x,
-      y,
-      angle,
-      length,
-      width,
-      Math.random() * 0.1,
-      0.6 + Math.random() * 0.3,
-      0,
-      tendrils
-    )
+/** Forward time u for time fraction t (0..1) of an enter or an exit. */
+export function forwardTime(t: number, enter: boolean): number {
+  return (enter ? t : 1 - t) * U_MAX
+}
+
+/** Opacity of the mass and of the doomsday page at forward time u. */
+export function massOpacity(u: number): number {
+  return FADE_FROM + (1 - FADE_FROM) * smoothstep(u / FADE_END)
+}
+
+function buildFringe(narrow: boolean, toward: number): Tentacle[] {
+  const clusters = narrow ? 12 : 18
+  const fringe: Tentacle[] = []
+  for (let c = 0; c < clusters; c++) {
+    const center = ((c + Math.random() * 0.6) / clusters) * Math.PI * 2
+    const size = 3 + Math.floor(Math.random() * 5)
+    for (let i = 0; i < size; i++) {
+      const angle = center + (Math.random() - 0.5) * 0.32
+      // Tentacles on the leading side, heading into the page and down, hang
+      // longer and heavier, like the clip.
+      const lead = Math.max(0, Math.cos(angle - toward))
+      const down = Math.min(1, Math.max(0, Math.sin(angle)) * 0.5 + lead)
+      const long = Math.random() < 0.3
+      const base = long ? 170 + Math.random() * 130 : 50 + Math.random() * 110
+      fringe.push({
+        angle,
+        tilt: (Math.random() - 0.5) * 0.8,
+        length: Math.min(MAX_LENGTH, base * (1 + 0.5 * down)),
+        half:
+          (long ? 8 + Math.random() * 9 : 3.5 + Math.random() * 6) *
+          (1 + 0.35 * down),
+        droop: 0.6 + Math.random() * 1.1,
+        whipAmp: 0.3 + Math.random() * 0.4,
+        whipFreq: 0.22 + Math.random() * 0.25,
+        whipSpeed: 0.005 + Math.random() * 0.006,
+        phase: Math.random() * Math.PI * 2,
+        left: new Float32Array((SEGMENTS + 1) * 2),
+        right: new Float32Array((SEGMENTS + 1) * 2),
+        tipX: 0,
+        tipY: 0,
+      })
+    }
   }
+  // Thin first so the thick ones paint on top.
+  return fringe.sort((a, b) => a.half - b.half)
+}
 
-  // Thin first so the thick trunks paint on top.
-  return tendrils.sort((a, b) => a.width - b.width)
+/** Lumpy edge: how far past the circle the mass bulges at a given angle. */
+function makeEdge(): (angle: number, time: number) => number {
+  const waves = Array.from({ length: 3 }, (_, i) => ({
+    freq: 3 + i * 2 + Math.floor(Math.random() * 3),
+    phase: Math.random() * Math.PI * 2,
+    speed: (Math.random() - 0.5) * 0.002,
+    amp: 0.5 / (i + 1),
+  }))
+  return (angle: number, time: number): number => {
+    let n = 0
+    for (const w of waves) {
+      n += Math.sin(angle * w.freq + w.phase + time * w.speed) * w.amp
+    }
+    // Only bulge outward: the circle underneath is the revealed page.
+    return Math.max(0, n)
+  }
 }
 
 /**
- * Lays out one tendril between fractional spine indices `tail` and `head`
- * into its scratch buffers: a pointed tip at the head, a pointed end at the
- * tail once it has let go, and a lateral whip travelling down the body.
+ * Lays one tentacle out from its root on the reveal edge (radius r) into its
+ * scratch buffers. It starts pointing outward, bends toward the ground along
+ * its length and whips side to side. Returns false when it is off screen.
  */
-function layoutTendril(
-  t: Tendril,
-  tail: number,
-  head: number,
-  time: number
-): number {
-  const last = t.count - 1
-  head = Math.min(head, last)
-  tail = Math.max(0, tail)
-  if (head - tail < 0.6) return 0
-
-  const i0 = Math.floor(tail)
-  const i1 = Math.ceil(head)
-  const tipLen = 6
-  const { spine, normal, half, left, right, center } = t
-  let n = 0
-
-  for (let i = i0; i <= i1; i++) {
-    // The first and last samples sit exactly on the fractional tail and head.
-    const s = i === i0 ? tail : i === i1 ? head : i
-    const a = Math.min(last, Math.floor(s))
-    const b = Math.min(last, a + 1)
-    const f = s - a
-
-    const sx = spine[a * 2] + (spine[b * 2] - spine[a * 2]) * f
-    const sy = spine[a * 2 + 1] + (spine[b * 2 + 1] - spine[a * 2 + 1]) * f
-    const nx = normal[a * 2]
-    const ny = normal[a * 2 + 1]
-
-    const whip =
-      Math.sin(time * t.whipSpeed - s * t.whipFreq + t.phase) *
-      t.whipAmp *
-      (s / last)
-    const cx = sx + nx * whip
-    const cy = sy + ny * whip
-
-    const taperHead = smoothstep((head - s) / tipLen)
-    const taperTail = tail > 0 ? smoothstep((s - tail) / tipLen) : 1
-    const hw = half[a] * taperHead * taperTail + 0.4
-
-    center[n * 2] = cx
-    center[n * 2 + 1] = cy
-    left[n * 2] = cx + nx * hw
-    left[n * 2 + 1] = cy + ny * hw
-    right[n * 2] = cx - nx * hw
-    right[n * 2 + 1] = cy - ny * hw
-    n++
+function layoutTentacle(
+  t: Tentacle,
+  ox: number,
+  oy: number,
+  r: number,
+  bulge: number,
+  grow: number,
+  time: number,
+  w: number,
+  h: number
+): boolean {
+  const length = t.length * grow
+  if (length < 2) return false
+  // Root sits a little inside the edge so it merges with the black band.
+  const rootR = Math.max(0, r + bulge - t.half * 2)
+  let x = ox + Math.cos(t.angle) * rootR
+  let y = oy + Math.sin(t.angle) * rootR
+  const margin = length + 20
+  if (x < -margin || x > w + margin || y < -margin || y > h + margin) {
+    return false
   }
-  return n < 2 ? 0 : n
+
+  const step = length / SEGMENTS
+  const out = t.angle + t.tilt
+  const outX = Math.cos(out)
+  const outY = Math.sin(out)
+  let dx = outX
+  let dy = outY
+
+  for (let j = 0; j <= SEGMENTS; j++) {
+    const f = j / SEGMENTS
+    if (j > 0) {
+      // Pull the heading toward straight down, more toward the tip.
+      const g = clamp(t.droop * f * 0.5)
+      const hx = outX * (1 - g)
+      const hy = outY * (1 - g) + g
+      const a =
+        Math.sin(time * t.whipSpeed + j * t.whipFreq + t.phase) * t.whipAmp * f
+      const ca = Math.cos(a)
+      const sa = Math.sin(a)
+      const rx = hx * ca - hy * sa
+      const ry = hx * sa + hy * ca
+      const len = Math.hypot(rx, ry) || 1
+      dx = rx / len
+      dy = ry / len
+      x += dx * step
+      y += dy * step
+    }
+    // Stays thick for most of its length, then pinches to a point.
+    const half =
+      t.half * Math.pow(1 - f, 0.6) * (1 + 0.2 * Math.sin(f * 9 + t.phase)) +
+      0.3
+    t.left[j * 2] = x - dy * half
+    t.left[j * 2 + 1] = y + dx * half
+    t.right[j * 2] = x + dy * half
+    t.right[j * 2 + 1] = y - dx * half
+  }
+  t.tipX = x
+  t.tipY = y
+  return true
 }
 
-function outlinePath(ctx: CanvasRenderingContext2D, t: Tendril): void {
-  const { left, right, drawn: n } = t
+function fillTentacle(ctx: CanvasRenderingContext2D, t: Tentacle): void {
+  const { left, right } = t
   ctx.beginPath()
   ctx.moveTo(left[0], left[1])
-  for (let i = 1; i < n; i++) ctx.lineTo(left[i * 2], left[i * 2 + 1])
-  for (let i = n - 1; i >= 0; i--) ctx.lineTo(right[i * 2], right[i * 2 + 1])
+  for (let j = 1; j <= SEGMENTS; j++) ctx.lineTo(left[j * 2], left[j * 2 + 1])
+  for (let j = SEGMENTS; j >= 0; j--) ctx.lineTo(right[j * 2], right[j * 2 + 1])
   ctx.closePath()
+  ctx.fill()
 }
 
-/** Black bodies with a faint sheen, drawn normally. */
-function drawBodies(ctx: CanvasRenderingContext2D, tendrils: Tendril[]): void {
-  ctx.fillStyle = BODY
-  for (const t of tendrils) {
-    if (!t.drawn) continue
-    outlinePath(ctx, t)
-    ctx.fill()
-  }
-  ctx.strokeStyle = SHEEN
-  for (const t of tendrils) {
-    if (!t.drawn || t.width < 20) continue
-    const { center, drawn: n } = t
-    ctx.beginPath()
-    ctx.moveTo(center[0], center[1])
-    for (let i = 1; i < n; i++) ctx.lineTo(center[i * 2], center[i * 2 + 1])
-    ctx.lineWidth = t.width * 0.14
-    ctx.stroke()
-  }
+function strokeRim(ctx: CanvasRenderingContext2D, t: Tentacle): void {
+  const { left } = t
+  ctx.beginPath()
+  ctx.moveTo(left[0], left[1])
+  for (let j = 1; j <= SEGMENTS; j++) ctx.lineTo(left[j * 2], left[j * 2 + 1])
+  ctx.stroke()
 }
 
-/** Lightning green rim on one edge: wide glow, mid glow, white-hot core. */
-function drawEdges(ctx: CanvasRenderingContext2D, tendrils: Tendril[]): void {
-  ctx.globalCompositeOperation = "lighter"
-  const passes: [string, number][] = [
-    [GLOW_WIDE, 6],
-    [GLOW_MID, 1.8],
-    [GLOW_CORE, 0.7],
-  ]
-  for (const [style, lineWidth] of passes) {
-    ctx.strokeStyle = style
-    ctx.lineWidth = lineWidth
-    for (const t of tendrils) {
-      if (!t.drawn) continue
-      // Only the trunks get the wide glow; on thin ones it would swamp them.
-      if (t.width < 16 && lineWidth > 3) continue
-      const { left, drawn: n } = t
-      ctx.beginPath()
-      ctx.moveTo(left[0], left[1])
-      for (let i = 1; i < n; i++) ctx.lineTo(left[i * 2], left[i * 2 + 1])
-      ctx.stroke()
-    }
-  }
-  ctx.globalCompositeOperation = "source-over"
-}
-
-/** A jagged bolt that follows a tendril's spine, re-rolled every few frames. */
-function buildBolt(t: Tendril, out: number[]): void {
-  out.length = 0
-  const n = t.drawn
-  if (n < 4) return
-  const c = t.center
-  for (let i = 0; i < n; i += 2) {
-    const p = Math.max(0, i - 1)
-    const q = Math.min(n - 1, i + 1)
-    const dx = c[q * 2] - c[p * 2]
-    const dy = c[q * 2 + 1] - c[p * 2 + 1]
-    const len = Math.hypot(dx, dy) || 1
-    const jitter = (Math.random() - 0.5) * (6 + 14 * (i / n))
-    out.push(c[i * 2] - (dy / len) * jitter, c[i * 2 + 1] + (dx / len) * jitter)
-  }
-}
-
-function drawBolts(
-  ctx: CanvasRenderingContext2D,
-  bolts: number[][],
-  strength: number
-): void {
-  if (strength <= 0.01) return
-  ctx.globalCompositeOperation = "lighter"
-  const passes: [number, number, number][] = [
-    // r, g, b, then alpha and width come from the loop
-    [57, 255, 20],
-    [57, 255, 20],
-    [235, 255, 225],
-  ]
-  const widths = [9, 3, 1.1]
-  const alphas = [0.12, 0.45, 0.95]
-  for (let p = 0; p < passes.length; p++) {
-    const [r, g, b] = passes[p]
-    ctx.lineWidth = widths[p]
-    for (const bolt of bolts) {
-      if (bolt.length < 4) continue
-      const flicker = 0.6 + Math.random() * 0.4
-      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alphas[p] * strength * flicker})`
-      ctx.beginPath()
-      ctx.moveTo(bolt[0], bolt[1])
-      for (let i = 2; i < bolt.length; i += 2) ctx.lineTo(bolt[i], bolt[i + 1])
-      ctx.stroke()
-    }
-  }
-  ctx.globalCompositeOperation = "source-over"
-}
-
-/** The glowing green front of the reveal circle. */
-function drawFront(
+/** The solid black body of the mass: a lumpy ring just inside the edge. */
+function drawBand(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   r: number,
-  strength: number
+  edge: (angle: number, time: number) => number,
+  lump: number,
+  time: number
 ): void {
-  if (r < 2 || strength <= 0.01) return
-  ctx.globalCompositeOperation = "lighter"
+  if (r < 1) return
+  const inner = Math.max(0, r - BAND)
+  const outer = r + lump
+  const gradient = ctx.createRadialGradient(x, y, inner, x, y, outer)
+  const solidFrom = clamp((r - inner - 20) / Math.max(1, outer - inner))
+  gradient.addColorStop(0, "rgba(0, 0, 0, 0)")
+  gradient.addColorStop(solidFrom * 0.8, "rgba(0, 0, 0, 0.85)")
+  gradient.addColorStop(solidFrom, "rgba(0, 0, 0, 1)")
+  gradient.addColorStop(1, "rgba(0, 0, 0, 1)")
+  ctx.fillStyle = gradient
   ctx.beginPath()
-  ctx.arc(x, y, r, 0, Math.PI * 2)
-  ctx.strokeStyle = `rgba(57, 255, 20, ${0.14 * strength})`
-  ctx.lineWidth = 30
-  ctx.stroke()
-  ctx.strokeStyle = `rgba(57, 255, 20, ${0.4 * strength})`
-  ctx.lineWidth = 7
-  ctx.stroke()
-  ctx.strokeStyle = `rgba(230, 255, 220, ${0.85 * strength})`
-  ctx.lineWidth = 1.5
-  ctx.stroke()
-  ctx.globalCompositeOperation = "source-over"
+  const steps = 72
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2
+    const rr = r + edge(a, time) * lump
+    const px = x + Math.cos(a) * rr
+    const py = y + Math.sin(a) * rr
+    if (i === 0) ctx.moveTo(px, py)
+    else ctx.lineTo(px, py)
+  }
+  ctx.closePath()
+  if (inner > 0) {
+    ctx.moveTo(x + inner, y)
+    ctx.arc(x, y, inner, 0, Math.PI * 2, true)
+  }
+  ctx.fill("evenodd")
 }
 
 function spawnSpark(sparks: Spark[], x: number, y: number): void {
   if (sparks.length >= MAX_SPARKS) return
   const angle = Math.random() * Math.PI * 2
-  const speed = 0.6 + Math.random() * 2.2
-  const maxLife = 400 + Math.random() * 450
+  const speed = 0.5 + Math.random() * 2
+  const maxLife = 350 + Math.random() * 400
   sparks.push({
     x,
     y,
@@ -465,11 +366,11 @@ function spawnSpark(sparks: Spark[], x: number, y: number): void {
     vy: Math.sin(angle) * speed,
     life: maxLife,
     maxLife,
-    size: 0.8 + Math.random() * 1.4,
+    size: 0.8 + Math.random() * 1.2,
   })
 }
 
-/** Green energy streaks with a cheap bloom: a wide faint pass, then a core. */
+/** Lightning green sparks with a cheap bloom: a wide faint pass, a core. */
 function stepSparks(
   ctx: CanvasRenderingContext2D,
   sparks: Spark[],
@@ -478,7 +379,6 @@ function stepSparks(
   if (sparks.length === 0) return
   const k = dt / 16.67
   ctx.globalCompositeOperation = "lighter"
-  ctx.lineCap = "round"
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i]
     s.life -= dt
@@ -491,12 +391,10 @@ function stepSparks(
     s.vy *= 0.96
     s.x += s.vx * k
     s.y += s.vy * k
-    const tx = s.x - s.vx * 5
-    const ty = s.y - s.vy * 5
     const a = s.life / s.maxLife
 
     ctx.beginPath()
-    ctx.moveTo(tx, ty)
+    ctx.moveTo(s.x - s.vx * 5, s.y - s.vy * 5)
     ctx.lineTo(s.x, s.y)
     ctx.strokeStyle = `rgba(57, 255, 20, ${a * 0.3})`
     ctx.lineWidth = s.size * 4
@@ -509,69 +407,79 @@ function stepSparks(
 }
 
 /**
- * Builds the tendril scene and returns a function that draws one frame at
- * time fraction `t` (0..1). It returns false once there is nothing left to
- * draw. Exported separately from the DOM wiring so it can be rendered
- * frame by frame for testing.
+ * Builds the scene and returns a function that draws one frame at time
+ * fraction `t` (0..1). It returns false once there is nothing left to draw.
+ * Kept apart from the DOM wiring so frames can be rendered offline.
  */
 export function createScene(
   ctx: CanvasRenderingContext2D,
-  { origin, width: w, height: h, enter, showFront }: SceneOptions
+  { origin, width: w, height: h, enter }: SceneOptions
 ): (t: number, now: number, dt: number) => boolean {
-  const tendrils = buildTendrils(origin.x, origin.y, w, h)
-  const trunks = tendrils.filter((t) => t.width >= 16)
+  // The edge mostly travels from the button toward the middle of the screen.
+  const toward = Math.atan2(h / 2 - origin.y, w / 2 - origin.x)
+  const fringe = buildFringe(w < 640, toward)
+  const edge = makeEdge()
+  const visible: Tentacle[] = []
   const sparks: Spark[] = []
-  const bolts: number[][] = [[], [], [], []]
-  const reach = coverRadius(origin.x, origin.y, w, h) + 30
-  let boltClock = BOLT_REFRESH_MS
+  const reach = revealReach(origin.x, origin.y, w, h)
+  const { x: ox, y: oy } = origin
+  const rims: [string, number, number][] = [
+    [RIM_WIDE, 6, 7],
+    [RIM_MID, 1.6, 0],
+    [RIM_CORE, 0.7, 0],
+  ]
 
   return (t: number, now: number, dt: number): boolean => {
-    // Forward time: exit plays the enter timeline backwards.
-    const u = enter ? t : 1 - t
-    const grow = easeInOutSine(clamp(u / GROW_END))
-    const release = easeInOutCubic(
-      clamp((u - RELEASE_START) / (RELEASE_END - RELEASE_START))
-    )
+    const u = forwardTime(t, enter)
+    const r = revealRadius(u, reach)
+    // A splat of short spikes at first; full length once the mass has room.
+    const grow = smoothstep(u / 0.08) * clamp(0.3 + r / 260)
+    // Faint at first, darker as it spreads.
+    const mass = massOpacity(u)
+    // Fade the fringe as the edge leaves the screen, so nothing pops.
+    const presence = 1 - smoothstep((u - (U_MAX - 0.12)) / 0.12)
 
     ctx.clearRect(0, 0, w, h)
 
-    if (showFront) {
-      const p = clamp((u - REVEAL_START) / (REVEAL_END - REVEAL_START))
-      drawFront(
-        ctx,
-        origin.x,
-        origin.y,
-        reach * revealEase(p),
-        Math.sin(Math.PI * p)
-      )
-    }
+    if (presence > 0 && grow > 0) {
+      ctx.globalAlpha = mass * presence
+      // How far the lumps stick out past the circle; small for the splat.
+      const lump = Math.min(90, r * 0.25)
+      drawBand(ctx, ox, oy, r, edge, lump, now)
 
-    for (const tendril of tendrils) {
-      const local = clamp((grow - tendril.startAt) / tendril.span)
-      const last = tendril.count - 1
-      tendril.drawn = layoutTendril(tendril, release * last, local * last, now)
-      const growing = enter && local > 0 && local < 1 && tendril.width >= 16
-      if (tendril.drawn && growing && Math.random() < 0.4) {
-        const n = tendril.drawn - 1
-        spawnSpark(sparks, tendril.center[n * 2], tendril.center[n * 2 + 1])
+      visible.length = 0
+      for (const tentacle of fringe) {
+        const bulge = edge(tentacle.angle, now) * lump
+        if (layoutTentacle(tentacle, ox, oy, r, bulge, grow, now, w, h)) {
+          visible.push(tentacle)
+        }
+      }
+
+      ctx.fillStyle = BODY
+      for (const tentacle of visible) fillTentacle(ctx, tentacle)
+
+      ctx.globalCompositeOperation = "lighter"
+      for (const [style, lineWidth, minHalf] of rims) {
+        ctx.strokeStyle = style
+        ctx.lineWidth = lineWidth
+        for (const tentacle of visible) {
+          if (tentacle.half >= minHalf) strokeRim(ctx, tentacle)
+        }
+      }
+      ctx.globalCompositeOperation = "source-over"
+      ctx.globalAlpha = 1
+
+      if (enter && u < U_MAX - 0.1 && visible.length > 0) {
+        for (let i = 0; i < 2; i++) {
+          const pick = visible[Math.floor(Math.random() * visible.length)]
+          if (pick.half > 6 && Math.random() < 0.6) {
+            spawnSpark(sparks, pick.tipX, pick.tipY)
+          }
+        }
       }
     }
 
-    drawBodies(ctx, tendrils)
-    drawEdges(ctx, tendrils)
-
-    const lightning = 1 - smoothstep((u - (LIGHTNING_END - 0.12)) / 0.12)
-    boltClock += dt
-    if (boltClock >= BOLT_REFRESH_MS) {
-      boltClock = 0
-      for (const bolt of bolts) {
-        const pick = trunks[Math.floor(Math.random() * trunks.length)]
-        if (pick) buildBolt(pick, bolt)
-      }
-    }
-    drawBolts(ctx, bolts, lightning)
     stepSparks(ctx, sparks, dt)
-
     return t < 1 || sparks.length > 0
   }
 }
@@ -643,14 +551,8 @@ export async function runTakeover({
   const duration = enter ? ENTER_DURATION : EXIT_DURATION
   const useViewTransition = typeof document.startViewTransition === "function"
   // Built before the transition starts, so the first frame has no hitch.
-  const draw = createScene(ctx, {
-    origin,
-    width: w,
-    height: h,
-    enter,
-    showFront: useViewTransition,
-  })
-  const reach = coverRadius(origin.x, origin.y, w, h) + 30
+  const draw = createScene(ctx, { origin, width: w, height: h, enter })
+  const reach = revealReach(origin.x, origin.y, w, h)
 
   let raf = 0
   let started = 0
@@ -666,8 +568,8 @@ export async function runTakeover({
     const t = clamp((now - started) / duration)
     const more = draw(t, now, dt)
 
-    // No view transitions: swap the theme once the screen is mostly covered.
-    if (!useViewTransition && t >= 0.4) apply()
+    // No view transitions: swap the theme once the mass covers most of it.
+    if (!useViewTransition && t >= 0.5) apply()
 
     if (more) raf = requestAnimationFrame(frame)
   }
@@ -676,11 +578,11 @@ export async function runTakeover({
     if (!useViewTransition) {
       document.body.appendChild(canvas)
       raf = requestAnimationFrame(frame)
-      await wait(duration + 900)
+      await wait(duration + 800)
       return
     }
 
-    canvas.style.viewTransitionName = TENDRIL_LAYER_NAME
+    canvas.style.viewTransitionName = LAYER_NAME
     root.dataset.doomTransition = direction
     document.body.appendChild(canvas)
 
@@ -688,42 +590,34 @@ export async function runTakeover({
     await transition.ready
     raf = requestAnimationFrame(frame)
 
-    const at = `${origin.x.toFixed(1)}px ${origin.y.toFixed(1)}px`
-    const closed = `circle(0px at ${at})`
-    const open = `circle(${reach.toFixed(0)}px at ${at})`
-    const revealLength = (REVEAL_END - REVEAL_START) * duration
-    const [x1, y1, x2, y2] = REVEAL_BEZIER
-
-    if (enter) {
-      root.animate(
-        { clipPath: [closed, open] },
-        {
-          duration: revealLength,
-          delay: REVEAL_START * duration,
-          easing: `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`,
-          fill: "both",
-          pseudoElement: "::view-transition-new(root)",
-        }
-      )
-    } else {
-      // Mirror of the enter reveal, on the doomsday snapshot that sits on top.
-      // The reversed bezier keeps the front in step with the canvas ring.
-      root.animate(
-        { clipPath: [open, closed] },
-        {
-          duration: revealLength,
-          delay: (1 - REVEAL_END) * duration,
-          easing: `cubic-bezier(${1 - x2}, ${1 - y2}, ${1 - x1}, ${1 - y1})`,
-          fill: "both",
-          pseudoElement: "::view-transition-old(root)",
-        }
-      )
+    // Sample the same radius and opacity curves the canvas uses, so the edge
+    // of the revealed page and the tentacles stay in step.
+    const frames: Keyframe[] = []
+    for (let k = 0; k < CLIP_KEYFRAMES; k++) {
+      const t = k / (CLIP_KEYFRAMES - 1)
+      const u = forwardTime(t, enter)
+      const r = revealRadius(u, reach)
+      frames.push({
+        offset: t,
+        clipPath: `circle(${r.toFixed(1)}px at ${origin.x.toFixed(1)}px ${origin.y.toFixed(1)}px)`,
+        opacity: massOpacity(u),
+      })
     }
+    // Enter reveals the new page; exit shrinks the doomsday snapshot, which
+    // sits on top for the exit (see globals.css).
+    root.animate(frames, {
+      duration,
+      easing: "linear",
+      fill: "both",
+      pseudoElement: enter
+        ? "::view-transition-new(root)"
+        : "::view-transition-old(root)",
+    })
 
-    // Keeps the transition alive until the tendrils have left the screen.
+    // Keeps the transition alive until the fringe has left the screen.
     root.animate([{ opacity: 1 }, { opacity: 1 }], {
-      duration: duration + 200,
-      pseudoElement: `::view-transition-new(${TENDRIL_LAYER_NAME})`,
+      duration: duration + 150,
+      pseudoElement: `::view-transition-new(${LAYER_NAME})`,
     })
 
     await transition.finished
