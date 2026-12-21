@@ -1,11 +1,10 @@
 "use client"
 
 import { useRef, useState, useSyncExternalStore } from "react"
-import { flushSync } from "react-dom"
 import { useTheme } from "next-themes"
 import { Crown } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { runTakeover } from "./takeover"
+import { runTakeover, warmTakeover } from "./takeover"
 import {
   DOOMSDAY_THEME,
   applyThemeClass,
@@ -46,15 +45,17 @@ export default function DoomsdayToggle() {
 
     setBusy(true)
     try {
+      // Only the class swap happens while the browser holds the frame for
+      // the snapshot. Telling next-themes (which re-renders React and runs
+      // its transition-disabling style flush) waits until the animation is
+      // over, so none of that work lands in the middle of it.
       await runTakeover({
         origin,
         direction: isDoom ? "exit" : "enter",
-        apply: () => {
-          applyThemeClass(next)
-          flushSync(() => setTheme(next))
-        },
+        apply: () => applyThemeClass(next),
       })
     } finally {
+      setTheme(next)
       setBusy(false)
     }
   }
@@ -68,6 +69,8 @@ export default function DoomsdayToggle() {
       title={label}
       disabled={busy}
       onClick={toggle}
+      onPointerEnter={warmTakeover}
+      onFocus={warmTakeover}
       className={cn(
         "grid size-8 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-white hover:text-zinc-900 hover:shadow-sm disabled:cursor-wait dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white",
         "doom:text-[#39ff14]! doom:hover:bg-[#0b160a]! doom:hover:text-[#d4ffc4]!"

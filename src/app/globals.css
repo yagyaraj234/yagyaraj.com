@@ -158,7 +158,9 @@ button {
 /* it wins over the `dark:` utilities it sits on top of.                */
 /* ------------------------------------------------------------------ */
 .doomsday {
-  color-scheme: dark;
+  /* next-themes writes an inline color-scheme of "light" for themes it
+     doesn't know as light or dark, so this has to win over it. */
+  color-scheme: dark !important;
 
   --doom-accent: #39ff14;
   --doom-accent-bright: #d4ffc4;
@@ -207,24 +209,10 @@ button {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  background-position: 30% 0;
+  /* Static on purpose: an endless background animation repaints the hero
+     every frame for as long as the page is open. */
   filter: drop-shadow(0 0 10px rgb(57 255 20 / 0.45));
-  animation: doom-gleam 5s ease-in-out infinite;
-}
-
-@keyframes doom-gleam {
-  0%,
-  100% {
-    background-position: 100% 0;
-  }
-  50% {
-    background-position: 0% 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .doomsday .hero-name em span {
-    animation: none;
-  }
 }
 
 /* Takeover transition (see components/doomsday/takeover.ts). Scoped to the */

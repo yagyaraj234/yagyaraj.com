@@ -24,7 +24,11 @@ export interface TakeoverOptions {
   /** Viewport point the takeover starts from (usually the toggle's center). */
   origin: { x: number; y: number }
   direction: TakeoverDirection
-  /** Synchronously applies the next theme to the DOM. */
+  /**
+   * Synchronously applies the next theme to the DOM. Keep it to the class
+   * swap: it runs while the browser holds the frame to snapshot the page, so
+   * anything slow here (a React render, a forced style flush) is a freeze.
+   */
   apply: () => void
 }
 
@@ -195,8 +199,8 @@ function buildFringe(narrow: boolean, toward: number): Tentacle[] {
         tilt: (Math.random() - 0.5) * 0.8,
         length: Math.min(MAX_LENGTH, base * (1 + 0.5 * down)),
         half:
-          (long ? 8 + Math.random() * 9 : 3.5 + Math.random() * 6) *
-          (1 + 0.35 * down),
+          (long ? 4.5 + Math.random() * 4.5 : 2 + Math.random() * 2.5) *
+          (1 + 0.3 * down),
         droop: 0.6 + Math.random() * 1.1,
         whipAmp: 0.3 + Math.random() * 0.4,
         whipFreq: 0.22 + Math.random() * 0.25,
@@ -424,7 +428,7 @@ export function createScene(
   const reach = revealReach(origin.x, origin.y, w, h)
   const { x: ox, y: oy } = origin
   const rims: [string, number, number][] = [
-    [RIM_WIDE, 6, 7],
+    [RIM_WIDE, 5, 4.5],
     [RIM_MID, 1.6, 0],
     [RIM_CORE, 0.7, 0],
   ]
@@ -472,7 +476,7 @@ export function createScene(
       if (enter && u < U_MAX - 0.1 && visible.length > 0) {
         for (let i = 0; i < 2; i++) {
           const pick = visible[Math.floor(Math.random() * visible.length)]
-          if (pick.half > 6 && Math.random() < 0.6) {
+          if (pick.half > 4 && Math.random() < 0.6) {
             spawnSpark(sparks, pick.tipX, pick.tipY)
           }
         }
@@ -484,14 +488,32 @@ export function createScene(
   }
 }
 
-function createCanvas(
-  w: number,
+interface Layer {
+  canvas: HTMLCanvasElement
+  ctx: CanvasRenderingContext2D
+  w: number
   h: number
-): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
-  const canvas = document.createElement("canvas")
+  dpr: number
+}
+
+let cachedLayer: Layer | null = null
+
+/**
+ * Returns a full-viewport canvas, reusing the last one while the viewport
+ * hasn't changed. Allocating a canvas this size costs a few milliseconds,
+ * so the toggle calls warmTakeover() on hover or focus to do it before the
+ * click instead of in the frame where the animation starts.
+ */
+function getLayer(): Layer | null {
+  const w = window.innerWidth
+  const h = window.innerHeight
   // Fast-moving shapes don't need full retina resolution, and the fill cost
   // grows with the square of this.
   const dpr = Math.min(window.devicePixelRatio || 1, 1.25)
+  const c = cachedLayer
+  if (c && c.w === w && c.h === h && c.dpr === dpr) return c
+
+  const canvas = document.createElement("canvas")
   canvas.width = Math.round(w * dpr)
   canvas.height = Math.round(h * dpr)
   canvas.setAttribute("aria-hidden", "true")
@@ -505,10 +527,16 @@ function createCanvas(
   } satisfies Partial<CSSStyleDeclaration>)
   const ctx = canvas.getContext("2d")
   if (!ctx) return null
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  ctx.lineJoin = "round"
-  ctx.lineCap = "round"
-  return { canvas, ctx }
+  cachedLayer = { canvas, ctx, w, h, dpr }
+  return cachedLayer
+}
+
+/** Allocates the canvas ahead of time, so the click has less to do. */
+export function warmTakeover(): void {
+  if (typeof window === "undefined" || running || prefersReducedMotion()) {
+    return
+  }
+  getLayer()
 }
 
 function wait(ms: number): Promise<void> {
@@ -536,16 +564,20 @@ export async function runTakeover({
     return
   }
 
-  const w = window.innerWidth
-  const h = window.innerHeight
-  const layer = createCanvas(w, h)
+  const layer = getLayer()
   if (!layer) {
     apply()
     return
   }
 
   running = true
-  const { canvas, ctx } = layer
+  const { canvas, ctx, w, h, dpr } = layer
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = "source-over"
+  ctx.lineJoin = "round"
+  ctx.lineCap = "round"
+  ctx.clearRect(0, 0, w, h)
   const root = document.documentElement
   const enter = direction === "enter"
   const duration = enter ? ENTER_DURATION : EXIT_DURATION
@@ -627,6 +659,8 @@ export async function runTakeover({
     apply()
     cancelAnimationFrame(raf)
     canvas.remove()
+    canvas.style.viewTransitionName = ""
+    ctx.clearRect(0, 0, w, h)
     delete root.dataset.doomTransition
     running = false
   }
