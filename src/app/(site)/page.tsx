@@ -10,33 +10,34 @@ export default function Home() {
         <a href="https://wavemaker.com" className="link">
           WaveMaker
         </a>
-        . I work on the engine that turns apps built in its low-code studio into
-        production React and Next.js code. Lately that has meant a one-click
-        Angular-to-React migration and getting studio previews down from 12
-        seconds to about 2.
+        . I work on the trust layer that keeps AI-generated code predictable
+        before it ships, and rebuilt studio previews in the browser to replace
+        expensive per-user containers and turn slow hard reloads into live
+        updates.
       </p>
 
       <p>
-        Before that I was the founding engineer at{" "}
+        Before that, I joined{" "}
         <a href="https://rava.ai" className="link">
           Rava AI
-        </a>
-        , where I took the product from zero to production across frontend,
-        backend, infrastructure and the AI pieces in between.
+        </a>{" "}
+        as the founding engineer when all that existed was an idea and a
+        marketing site. I worked on turning rough inputs and spreadsheets into
+        outreach campaigns, and keeping thousands of daily AI requests fast,
+        billed, and within limits.
       </p>
 
       <p>
-        On the side I build things.{" "}
+        On the side, I built{" "}
         <a href="/trevyn" className="link">
           Trevyn
         </a>{" "}
-        reviews pull requests with the whole codebase in context and applies
-        fixes in one click.{" "}
+        (PR reviews with full codebase context and one-click fixes) and{" "}
         <a href="/postdock" className="link">
           Postdock
         </a>{" "}
-        is a self-hosted social scheduler that AI agents can post through over
-        MCP. The rest is in the{" "}
+        (a self-hosted social scheduler that AI agents can post through over
+        MCP). The rest is in the{" "}
         <Link href="/lab" className="link">
           lab
         </Link>
@@ -44,11 +45,13 @@ export default function Home() {
         <Link href="/blog" className="link">
           write
         </Link>{" "}
-        about React and web performance.
+        about what I run into.
       </p>
 
       <p>
-        Say hi at{" "}
+        I like working wherever the problem sits and figuring out why something
+        broke when it shouldn&apos;t have. Outside work, I travel, hit the gym,
+        and run. Say hi at{" "}
         <a href="mailto:hey@yagyaraj.com" className="link">
           hey@yagyaraj.com
         </a>
