@@ -10,10 +10,10 @@ export default function Home() {
         <a href="https://wavemaker.com" className="link">
           WaveMaker
         </a>
-        . I work on the trust layer that keeps AI-generated code predictable
-        before it ships, and rebuilt studio previews in the browser to replace
-        expensive per-user containers and turn slow hard reloads into live
-        updates.
+        . I work on a layer between agent-generated code and the app that
+        actually goes to production. An agent can write the first version. This
+        layer sits in the middle and decides what is ready to become the real
+        app.
       </p>
 
       <p>
@@ -22,9 +22,9 @@ export default function Home() {
           Rava AI
         </a>{" "}
         as the founding engineer when all that existed was an idea and a
-        marketing site. I worked on turning rough inputs and spreadsheets into
-        outreach campaigns, and keeping thousands of daily AI requests fast,
-        billed, and within limits.
+        marketing site. I helped turn it into a product startups used for
+        outreach and content, and kept the AI requests behind it running in
+        production.
       </p>
 
       <p>
